@@ -1,0 +1,365 @@
+using System;
+using System.Buffers.Binary;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Folderlock;
+
+// Versioned, authenticated chunk format. Every object has an independently derived key.
+public static class Blob
+{
+    public const int Chunk = 1024 * 1024;
+    public static void Encrypt(Stream input, Stream output, byte[] master)
+    {
+        byte[] header = new byte[36];
+        Encoding.ASCII.GetBytes("FLB1").CopyTo(header, 0);
+        RandomNumberGenerator.Fill(header.AsSpan(4));
+        byte[] key = HMACSHA256.HashData(master, header);
+        byte[] plain = new byte[Chunk];
+        byte[] cipher = new byte[Chunk];
+        try
+        {
+            using var aes = new AesGcm(key, 16);
+            output.Write(header);
+            ulong index = 0;
+            while (true)
+            {
+                int count = 0, read;
+                while (count < Chunk && (read = input.Read(plain, count, Chunk - count)) > 0) count += read;
+                byte[] length = new byte[4], nonce = new byte[12], tag = new byte[16];
+                BinaryPrimitives.WriteInt32LittleEndian(length, count);
+                BinaryPrimitives.WriteUInt64LittleEndian(nonce.AsSpan(4), index++);
+                byte[] aad = header.Concat(nonce).Concat(length).ToArray();
+                aes.Encrypt(nonce, plain.AsSpan(0, count), cipher.AsSpan(0, count), tag, aad);
+                output.Write(length); output.Write(cipher, 0, count); output.Write(tag);
+                if (count == 0) break; // Authenticated final record prevents truncation.
+            }
+        }
+        finally { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(plain); }
+    }
+
+    public static void Decrypt(Stream input, Stream output, byte[] master)
+    {
+        byte[] header = new byte[36]; input.ReadExactly(header);
+        if (!header.AsSpan(0, 4).SequenceEqual("FLB1"u8)) throw new InvalidDataException("Unsupported encrypted file.");
+        byte[] key = HMACSHA256.HashData(master, header), plain = new byte[Chunk], cipher = new byte[Chunk];
+        try
+        {
+            using var aes = new AesGcm(key, 16);
+            ulong index = 0;
+            while (true)
+            {
+                byte[] length = new byte[4], nonce = new byte[12], tag = new byte[16];
+                input.ReadExactly(length);
+                int count = BinaryPrimitives.ReadInt32LittleEndian(length);
+                if (count < 0 || count > Chunk) throw new InvalidDataException("Invalid encrypted block length.");
+                input.ReadExactly(cipher.AsSpan(0, count)); input.ReadExactly(tag);
+                BinaryPrimitives.WriteUInt64LittleEndian(nonce.AsSpan(4), index++);
+                aes.Decrypt(nonce, cipher.AsSpan(0, count), tag, plain.AsSpan(0, count), header.Concat(nonce).Concat(length).ToArray());
+                if (count == 0)
+                {
+                    if (input.ReadByte() != -1) throw new InvalidDataException("Unexpected trailing data.");
+                    return;
+                }
+                output.Write(plain, 0, count);
+            }
+        }
+        finally { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(plain); }
+    }
+
+    public static byte[] Seal(byte[] value, byte[] key)
+    {
+        using var input = new MemoryStream(value); using var output = new MemoryStream();
+        Encrypt(input, output, key); return output.ToArray();
+    }
+    public static byte[] Open(byte[] value, byte[] key)
+    {
+        using var input = new MemoryStream(value); using var output = new MemoryStream();
+        Decrypt(input, output, key); return output.ToArray();
+    }
+}
+
+public sealed class VaultHeader
+{
+    public int Version { get; set; } = 1;
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public int Iterations { get; set; } = 600000;
+    public byte[] Salt { get; set; } = RandomNumberGenerator.GetBytes(32);
+    public byte[] WrappedKey { get; set; } = Array.Empty<byte>();
+    public bool ExistingFolder { get; set; }
+}
+public sealed class Entry
+{
+    public string Path { get; set; } = "";
+    public string Object { get; set; } = "";
+    public string Sha256 { get; set; } = "";
+    public long Length { get; set; }
+    public bool Directory { get; set; }
+}
+public sealed class Manifest
+{
+    public string VaultId { get; set; } = "";
+    public List<Entry> Entries { get; set; } = new();
+}
+
+public sealed class Vault : IDisposable
+{
+    public string Root { get; }
+    public VaultHeader Header { get; }
+    private readonly FileStream lease;
+    private readonly FileStream workspaceLease;
+    private const string HeaderName = "vault.json";
+    public static string LocalRoot { get; internal set; } = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Folderlock");
+    public string Workspace => Header.ExistingFolder ? System.IO.Path.Combine(Root, "working") : System.IO.Path.Combine(LocalRoot, "Open", Header.Id);
+    public bool HasWorkspace => System.IO.Directory.Exists(Workspace);
+    public string[] PendingCleanup => System.IO.Directory.Exists(System.IO.Path.GetDirectoryName(Workspace)!)
+        ? System.IO.Directory.GetDirectories(System.IO.Path.GetDirectoryName(Workspace)!, System.IO.Path.GetFileName(Workspace) + ".cleanup-*") : Array.Empty<string>();
+
+    private Vault(string root)
+    {
+        Root = System.IO.Path.GetFullPath(root);
+        SafeTree(Root);
+        Header = JsonSerializer.Deserialize<VaultHeader>(ReadBounded(System.IO.Path.Combine(Root, HeaderName), 16384)) ?? throw new InvalidDataException("Invalid vault header.");
+        if (Header.Version != 1 || !Guid.TryParseExact(Header.Id, "N", out _) || Header.Salt.Length != 32 ||
+            Header.Iterations != 600000 || Header.WrappedKey.Length > 1024)
+            throw new InvalidDataException("Unsupported vault header.");
+        lease = new FileStream(System.IO.Path.Combine(Root, ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        try
+        {
+            string locks = System.IO.Path.Combine(LocalRoot, "Locks");
+            System.IO.Directory.CreateDirectory(locks); SafeTree(locks);
+            workspaceLease = new FileStream(System.IO.Path.Combine(locks, Header.Id), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch { lease.Dispose(); throw; }
+    }
+
+    public static Vault Load(string root) => new(root);
+    public static Vault Create(string root, string password, bool existingFolder = false)
+    {
+        ValidateSecret(password, existingFolder);
+        if (System.IO.Directory.Exists(root) || File.Exists(root)) throw new IOException("Choose a new vault name.");
+        System.IO.Directory.CreateDirectory(root);
+        var header = new VaultHeader { ExistingFolder = existingFolder }; byte[] key = RandomNumberGenerator.GetBytes(32);
+        byte[] wrapping = Derive(password, header);
+        try
+        {
+            header.WrappedKey = Blob.Seal(key, wrapping);
+            AtomicWrite(System.IO.Path.Combine(root, HeaderName), JsonSerializer.SerializeToUtf8Bytes(header));
+            var vault = new Vault(root);
+            try
+            {
+                string snapshot = Guid.NewGuid().ToString("N");
+                string folder = System.IO.Path.Combine(root, snapshot); System.IO.Directory.CreateDirectory(folder);
+                File.WriteAllBytes(System.IO.Path.Combine(folder, "manifest"), Blob.Seal(JsonSerializer.SerializeToUtf8Bytes(new Manifest { VaultId = header.Id }), key));
+                AtomicWrite(System.IO.Path.Combine(root, "current"), Encoding.ASCII.GetBytes(snapshot));
+                return vault;
+            }
+            catch { vault.Dispose(); throw; }
+        }
+        finally { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(wrapping); }
+    }
+
+    public static void ValidateSecret(string secret, bool allowPin)
+    {
+        bool digits = secret.Length > 0 && secret.All(c => c >= '0' && c <= '9');
+        if (digits ? !allowPin || secret.Length < 8 : secret.Length < 12)
+            throw new ArgumentException(allowPin ? "Use a password of at least 12 characters or a numeric PIN of at least 8 digits." : "Use a password of at least 12 characters, not only numbers.");
+    }
+
+    private static byte[] Derive(string password, VaultHeader header) =>
+        Rfc2898DeriveBytes.Pbkdf2(password, header.Salt, header.Iterations, HashAlgorithmName.SHA256, 32);
+
+    public byte[] PasswordKey(string password)
+    {
+        byte[] wrapping = Derive(password, Header);
+        try
+        {
+            byte[] key = Blob.Open(Header.WrappedKey, wrapping);
+            try { ReadManifest(key); return key; }
+            catch { CryptographicOperations.ZeroMemory(key); throw; }
+        }
+        finally { CryptographicOperations.ZeroMemory(wrapping); }
+    }
+
+    private string Snapshot()
+    {
+        string id = Encoding.ASCII.GetString(ReadBounded(System.IO.Path.Combine(Root, "current"), 32));
+        if (!Guid.TryParseExact(id, "N", out _)) throw new InvalidDataException("Invalid snapshot pointer.");
+        return System.IO.Path.Combine(Root, id);
+    }
+
+    public Manifest ReadManifest(byte[] key)
+    {
+        SafeTree(Root);
+        byte[] plain = Blob.Open(ReadBounded(System.IO.Path.Combine(Snapshot(), "manifest"), 32 * 1024 * 1024), key);
+        try
+        {
+            Manifest manifest = JsonSerializer.Deserialize<Manifest>(plain) ?? throw new InvalidDataException("Invalid manifest.");
+            if (manifest.VaultId != Header.Id || manifest.Entries.Count > 100000) throw new InvalidDataException("Invalid vault identity or too many files.");
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in manifest.Entries)
+            {
+                ValidateRelative(entry.Path);
+                if (!names.Add(entry.Path) || (!entry.Directory && (!Guid.TryParseExact(entry.Object, "N", out _) || entry.Length < 0)))
+                    throw new InvalidDataException("Invalid or duplicate entry.");
+            }
+            return manifest;
+        }
+        finally { CryptographicOperations.ZeroMemory(plain); }
+    }
+
+    public void Unlock(byte[] key)
+    {
+        var manifest = ReadManifest(key);
+        if (HasWorkspace) { SafeTree(Workspace); return; } // Recover edits left by an interrupted session.
+        string openRoot = System.IO.Path.GetDirectoryName(Workspace)!;
+        System.IO.Directory.CreateDirectory(openRoot); SafeTree(openRoot);
+        string staging = Workspace + ".cleanup-" + Guid.NewGuid().ToString("N");
+        System.IO.Directory.CreateDirectory(staging);
+        try
+        {
+            string snapshot = Snapshot();
+            foreach (var item in manifest.Entries)
+            {
+                string destination = System.IO.Path.Combine(staging, item.Path);
+                if (item.Directory) { System.IO.Directory.CreateDirectory(destination); continue; }
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(destination)!);
+                using (var input = File.OpenRead(System.IO.Path.Combine(snapshot, item.Object)))
+                using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    Blob.Decrypt(input, output, key);
+                using var check = File.OpenRead(destination);
+                if (check.Length != item.Length || Convert.ToHexString(SHA256.HashData(check)) != item.Sha256) throw new CryptographicException("File verification failed.");
+            }
+            System.IO.Directory.Move(staging, Workspace);
+        }
+        catch
+        {
+            // Only remove this operation's staging directory after containment/reparse validation.
+            try { DeleteManaged(staging, openRoot); } catch { /* Reported as a leftover on next inspection. */ }
+            throw;
+        }
+    }
+
+    public void Lock(byte[] key)
+    {
+        ReadManifest(key); // Authenticate before deleting any previously committed plaintext.
+        foreach (string pending in PendingCleanup) DeleteManaged(pending, System.IO.Path.GetDirectoryName(Workspace)!);
+        if (!HasWorkspace) return;
+        SafeTree(Workspace); SafeTree(Root);
+        string id = Guid.NewGuid().ToString("N"), folder = System.IO.Path.Combine(Root, id);
+        System.IO.Directory.CreateDirectory(folder);
+        var manifest = new Manifest { VaultId = Header.Id };
+        var paths = Walk(Workspace).ToArray();
+        if (paths.Length > 100000) throw new IOException("This version supports up to 100,000 entries per vault.");
+        foreach (string path in paths)
+        {
+            string relative = System.IO.Path.GetRelativePath(Workspace, path); ValidateRelative(relative);
+            bool directory = System.IO.Directory.Exists(path);
+            var item = new Entry { Path = relative, Directory = directory };
+            if (!directory)
+            {
+                item.Object = Guid.NewGuid().ToString("N");
+                using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                item.Length = input.Length; item.Sha256 = Convert.ToHexString(SHA256.HashData(input)); input.Position = 0;
+                string blob = System.IO.Path.Combine(folder, item.Object);
+                using (var output = new FileStream(blob, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                { Blob.Encrypt(input, output, key); output.Flush(true); }
+                using var encrypted = File.OpenRead(blob);
+                using var verify = new HashSink(); Blob.Decrypt(encrypted, verify, key);
+                if (verify.Count != item.Length || verify.Finish() != item.Sha256) throw new IOException("Source changed while locking. Close applications using these files and try again.");
+            }
+            manifest.Entries.Add(item);
+        }
+        byte[] serialized = JsonSerializer.SerializeToUtf8Bytes(manifest);
+        try
+        {
+            if (serialized.Length > 30 * 1024 * 1024) throw new IOException("Vault manifest is too large for this version.");
+            AtomicWrite(System.IO.Path.Combine(folder, "manifest"), Blob.Seal(serialized, key));
+        }
+        finally { CryptographicOperations.ZeroMemory(serialized); }
+        // Keep the previous encrypted snapshot intact until a complete new snapshot is verified.
+        if (!Walk(Workspace).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(paths.OrderBy(x => x, StringComparer.Ordinal)))
+            throw new IOException("Folder contents changed while locking. Close applications and try again.");
+        foreach (var item in manifest.Entries.Where(x => !x.Directory))
+        {
+            using var input = new FileStream(System.IO.Path.Combine(Workspace, item.Path), FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (input.Length != item.Length || Convert.ToHexString(SHA256.HashData(input)) != item.Sha256)
+                throw new IOException("A file changed while locking. Close applications and try again.");
+        }
+        AtomicWrite(System.IO.Path.Combine(Root, "current"), Encoding.ASCII.GetBytes(id));
+        // Failure must leave the UI unlocked, because plaintext may still exist.
+        string cleanup = Workspace + ".cleanup-" + Guid.NewGuid().ToString("N");
+        System.IO.Directory.Move(Workspace, cleanup);
+        DeleteManaged(cleanup, System.IO.Path.GetDirectoryName(Workspace)!);
+    }
+
+    public static IEnumerable<string> Walk(string root)
+    {
+        CheckLink(root);
+        foreach (string path in System.IO.Directory.EnumerateFileSystemEntries(root))
+        {
+            CheckLink(path); yield return path;
+            if (System.IO.Directory.Exists(path)) foreach (string child in Walk(path)) yield return child;
+        }
+    }
+    public static void SafeTree(string root)
+    {
+        for (var info = new DirectoryInfo(System.IO.Path.GetFullPath(root)); info != null; info = info.Parent)
+            if (info.Exists) CheckLink(info.FullName);
+        if (System.IO.Directory.Exists(root)) foreach (var _ in Walk(root)) { }
+    }
+    private static void CheckLink(string path)
+    {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException("Linked folders, junctions and cloud placeholders are not supported. Use a local folder.");
+    }
+    public static void ValidateRelative(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || System.IO.Path.IsPathRooted(path) || path.Contains(':')) throw new InvalidDataException("Unsafe file path.");
+        foreach (string part in path.Split(new[] { '/', '\\' }))
+        {
+            string device = part.Split('.')[0].ToUpperInvariant();
+            if (part is "" or "." or ".." || part.EndsWith('.') || part.EndsWith(' ') || part.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0 ||
+                device is "CON" or "PRN" or "AUX" or "NUL" || (device.Length == 4 && (device.StartsWith("COM") || device.StartsWith("LPT")) && char.IsDigit(device[3])))
+                throw new InvalidDataException("Unsafe or unsupported file name.");
+        }
+    }
+    public static void DeleteManaged(string path, string parent)
+    {
+        string full = System.IO.Path.GetFullPath(path), boundary = System.IO.Path.GetFullPath(parent).TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar;
+        if (!full.StartsWith(boundary, StringComparison.OrdinalIgnoreCase) || full.Equals(boundary.TrimEnd(System.IO.Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Refusing to remove a folder outside the app workspace.");
+        SafeTree(full);
+        if (System.IO.Directory.Exists(full)) System.IO.Directory.Delete(full, true);
+    }
+    public static byte[] ReadBounded(string path, int maximum)
+    {
+        using var input = File.OpenRead(path);
+        if (input.Length > maximum) throw new InvalidDataException("Metadata size exceeds the limit.");
+        byte[] bytes = new byte[checked((int)input.Length)]; input.ReadExactly(bytes); return bytes;
+    }
+    public static void AtomicWrite(string path, byte[] bytes)
+    {
+        string temp = path + ".tmp-" + Guid.NewGuid().ToString("N");
+        using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { output.Write(bytes); output.Flush(true); }
+        File.Move(temp, path, true);
+    }
+    public void Dispose() { workspaceLease.Dispose(); lease.Dispose(); }
+}
+
+internal sealed class HashSink : Stream
+{
+    private readonly IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    public long Count { get; private set; }
+    public string Finish() => Convert.ToHexString(hash.GetHashAndReset());
+    public override void Write(byte[] buffer, int offset, int count) { hash.AppendData(buffer, offset, count); Count += count; }
+    public override void Write(ReadOnlySpan<byte> buffer) { hash.AppendData(buffer); Count += buffer.Length; }
+    protected override void Dispose(bool disposing) { if (disposing) hash.Dispose(); base.Dispose(disposing); }
+    public override bool CanRead => false; public override bool CanSeek => false; public override bool CanWrite => true;
+    public override long Length => Count; public override long Position { get => Count; set => throw new NotSupportedException(); }
+    public override void Flush() { } public override int Read(byte[] b, int o, int c) => throw new NotSupportedException();
+    public override long Seek(long o, SeekOrigin s) => throw new NotSupportedException(); public override void SetLength(long v) => throw new NotSupportedException();
+}
