@@ -45,7 +45,7 @@ Write-Host "Disposable sample: $sample"
 Write-Host 'Click Lock existing folder in the app, then select that folder.'
 if (-not $PrepareOnly) {
     # These visible windows are the interactive app and test instructions for the user.
-    Start-Process -FilePath (Join-Path $PSScriptRoot 'bin\Desktop\Folderlock.exe') -WorkingDirectory $PSScriptRoot
+    Start-Process -FilePath (Join-Path $PSScriptRoot 'bin\App\Folderlock.exe') -WorkingDirectory $PSScriptRoot
     Start-Process -FilePath 'explorer.exe' -ArgumentList ('"' + $trial + '"')
     Start-Process -FilePath 'notepad.exe' -ArgumentList ('"' + (Join-Path $trial 'READ-ME.txt') + '"')
 }

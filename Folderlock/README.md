@@ -29,7 +29,7 @@ password prompt or filesystem driver.
 opens the app and supplies a hash checker. See [TESTING.md](TESTING.md).
 
 For normal use, double-click `../Start-Folderlock.cmd`. This opens the updated
-**Folderlock • Folder protection** build without creating more sample folders.
+**Folderlock — Private by design** build without creating more sample folders.
 Failures remain visible in the main window. If metadata is missing but the original
 folder is still accessible, **Lock existing folder** (or **Restart folder protection**
 after a failure) can create a new encrypted sibling after you explicitly choose to

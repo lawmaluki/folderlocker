@@ -1,7 +1,7 @@
 # Try existing-folder protection
 
 For normal use, double-click `Start-Folderlock.cmd` in the project root. It opens
-the updated **Folderlock • Folder protection** build without making another sample
+the updated **Folderlock — Private by design** build without making another sample
 folder. `Try-Folderlock.cmd` is only for creating a new disposable trial.
 
 If locking fails, the main window now retains the error and never reports a

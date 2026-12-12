@@ -21,7 +21,7 @@ internal static class Program
     }
 }
 
-public sealed class MainWindow : Form
+public sealed partial class MainWindow : Form
 {
     private Vault? vault;
     private ProtectedFolder? protectedFolder;
@@ -32,38 +32,9 @@ public sealed class MainWindow : Form
     private bool lockVerified;
     private string? lastError;
     private string operation = "";
-    private readonly Label title = new(), status = new(), detail = new(), notice = new();
-    private readonly Button protect = new(), create = new(), select = new(), unlock = new(), helloUnlock = new(), open = new(), add = new(), lockButton = new(), hello = new();
-    private readonly TextBox password = new();
-    private readonly Color ink = Color.FromArgb(224, 233, 242), muted = Color.FromArgb(151, 169, 187), panel = Color.FromArgb(24, 37, 53);
-
     public MainWindow()
     {
-        Text = "Folderlock • Folder protection"; MinimumSize = new Size(950, 690); Size = new Size(1080, 750);
-        StartPosition = FormStartPosition.CenterScreen; BackColor = Color.FromArgb(13, 23, 36); ForeColor = ink;
-        Font = new Font("Segoe UI", 10);
-        var shell = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(32), ColumnCount = 1, RowCount = 6 };
-        shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 52)); shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
-        shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 80)); shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 128));
-        shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 110)); shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); Controls.Add(shell);
-        title.Text = "Folderlock"; title.Font = new Font("Segoe UI", 26, FontStyle.Bold); title.Dock = DockStyle.Fill; shell.Controls.Add(title);
-        var top = new FlowLayoutPanel { Dock = DockStyle.Fill };
-        Setup(protect, "Lock existing folder", ProtectFolder); Setup(create, "Create vault", () => CreateVault()); Setup(select, "Open .folderlock", () => SelectVault()); top.Controls.AddRange(new Control[] { protect, create, select }); shell.Controls.Add(top);
-        var heading = new Panel { Dock = DockStyle.Fill };
-        status.Text = "Your files. Your space."; status.Font = new Font("Segoe UI", 20, FontStyle.Bold); status.SetBounds(0, 8, 900, 36);
-        detail.Text = "Create an encrypted vault to get started."; detail.ForeColor = muted; detail.SetBounds(0, 49, 900, 28); detail.AutoEllipsis = true;
-        heading.Controls.AddRange(new Control[] { status, detail }); shell.Controls.Add(heading);
-        var auth = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = panel, Padding = new Padding(20), WrapContents = true };
-        var label = new Label { Text = "PASSWORD / FOLDER PIN", ForeColor = muted, Width = 850, Height = 24 }; auth.Controls.Add(label);
-        password.Width = 310; password.UseSystemPasswordChar = true; password.Font = new Font("Segoe UI", 13); password.PlaceholderText = "Enter password or folder PIN";
-        password.KeyDown += async (_, e) => { if (e.KeyCode == Keys.Enter && unlock.Enabled) { e.SuppressKeyPress = true; await Run(UnlockPassword); } };
-        Setup(unlock, "Unlock", UnlockPassword); Setup(helloUnlock, "Use Windows Hello", UnlockHello);
-        auth.Controls.AddRange(new Control[] { password, unlock, helloUnlock }); shell.Controls.Add(auth);
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 22, 0, 0) };
-        Setup(open, "Open files", () => { Process.Start(new ProcessStartInfo(OpenPath) { UseShellExecute = true }); return Task.CompletedTask; });
-        Setup(add, "Import folder", ImportFolder); Setup(lockButton, "Lock vault", LockVault); Setup(hello, "Windows Hello", ToggleHello);
-        actions.Controls.AddRange(new Control[] { open, add, lockButton, hello }); shell.Controls.Add(actions);
-        notice.Dock = DockStyle.Fill; notice.ForeColor = muted; notice.Padding = new Padding(18); notice.BackColor = panel; shell.Controls.Add(notice);
+        InitializeDesign();
         FormClosing += OnClosing;
         Shown += async (_, _) =>
         {
@@ -76,8 +47,7 @@ public sealed class MainWindow : Form
 
     private void Setup(Button button, string text, Func<Task> action)
     {
-        button.Text = text; button.AutoSize = true; button.Height = 38; button.Padding = new Padding(12, 5, 12, 5); button.Margin = new Padding(0, 0, 12, 8);
-        button.FlatStyle = FlatStyle.Flat; button.FlatAppearance.BorderColor = Color.FromArgb(65, 89, 111); button.BackColor = panel; button.ForeColor = ink;
+        button.Text = text;
         button.Click += async (_, _) => await Run(action, button.Text);
     }
     private async Task Run(Func<Task> action, string actionName = "Unlock")
@@ -106,7 +76,7 @@ public sealed class MainWindow : Form
         bool loaded = vault != null, unlocked = key != null, leftovers = loaded && (vault!.HasWorkspace || vault.PendingCleanup.Length > 0);
         bool canRestart = protectedFolder != null && unlocked && HasOpenFiles && lastError != null;
         protect.Enabled = !busy && (!unlocked || canRestart);
-        protect.Text = canRestart ? "Restart folder protection" : "Lock existing folder";
+        protect.Text = canRestart ? "Restart protection" : "Lock existing folder";
         create.Enabled = select.Enabled = !busy && !unlocked;
         password.Enabled = loaded && !unlocked && !busy;
         unlock.Enabled = loaded && !busy && (!unlocked || (protectedFolder != null && !HasOpenFiles));
@@ -114,18 +84,21 @@ public sealed class MainWindow : Form
         open.Enabled = loaded && unlocked && HasOpenFiles && !busy;
         add.Enabled = open.Enabled && protectedFolder == null;
         lockButton.Enabled = hello.Enabled = loaded && unlocked && !busy;
-        lockButton.Text = protectedFolder == null ? "Lock vault" : "Lock folder";
+        lockButton.Text = vault != null && protectedFolder == null ? "Lock vault" : "Lock folder";
         helloUnlock.Enabled = loaded && !unlocked && !busy && HelloService.Enrolled(vault!);
         hello.Text = loaded && HelloService.Enrolled(vault!) ? "Disable Hello" : "Enable Hello";
         status.Text = busy ? "Working…" : unlocked ? "Vault open" : leftovers ? "Recovery needed • files accessible" : loaded ? "Vault locked" : "Your files. Your space.";
-        status.ForeColor = leftovers || unlocked ? Color.FromArgb(255, 205, 130) : Color.FromArgb(106, 222, 193);
-        detail.Text = loaded ? vault!.Root : "Create an encrypted vault to get started.";
+        status.ForeColor = Design.Ink;
+        status.AccentColor = leftovers || unlocked ? Design.Amber : Color.FromArgb(106, 222, 193);
+        detail.Text = loaded ? vault!.Root : "Lock an existing folder or create a private vault to get started.";
         notice.Text = "HOW IT WORKS\n\n" + (unlocked
             ? "Work on files inside the app's opened folder. Close editors before locking. Lock vault saves an encrypted snapshot, verifies it, then removes the working copy.\n\nImported originals remain in their original location. Remove those separately only after checking your vault and backup."
             : "Unlock with your vault password. Windows Hello can optionally use your device PIN, fingerprint or face when configured in Windows.\n\nThis is a development build. Keep backups and use test files first. A forgotten password cannot be reset to recover encrypted data.");
+        if (!loaded)
+            notice.Text = "A PRIVATE SPACE FOR YOUR FILES\n\nLock existing folder protects files in their current location. Create vault makes a separate encrypted space. Open folderlock returns to a vault you already have.\n\nUse test files and keep an independent backup. A forgotten password or folder PIN cannot be reset.";
         if (protectedFolder != null)
         {
-            status.Text = busy ? operation + "…" : unlocked ? "Folder unlocked — files accessible" : lockVerified ? "Folder locked — verified" : "Folder selected — unlock to inspect";
+            status.Text = busy ? operation + "…" : unlocked ? "Folder open / files accessible" : lockVerified ? "Folder locked / verified" : "Folder selected / unlock to inspect";
             detail.Text = unlocked ? protectedFolder.FolderPath ?? vault!.Root : vault!.Root;
             notice.Text = "EXISTING FOLDER PROTECTION\n\n" + (unlocked
                 ? "Open files uses the original folder location. Close all programs using these files, then Lock folder to save and verify an encrypted snapshot and remove the accessible folder. If a lock fails, keep both locations and retry."
@@ -276,19 +249,51 @@ internal sealed class PasswordDialog : Form
     public string Secret => first.Text;
     public PasswordDialog(bool allowPin = false)
     {
-        Text = allowPin ? "Protect your folder" : "Protect your vault"; ClientSize = new Size(430, 300); FormBorderStyle = FormBorderStyle.FixedDialog;
-        StartPosition = FormStartPosition.CenterParent; MaximizeBox = MinimizeBox = false; Font = new Font("Segoe UI", 10);
-        var label = new Label { Text = allowPin ? "Password: 12+ characters. Numeric PIN: 8+ digits.\nPINs are easier to guess. Prefer a strong password." : "Choose a password or passphrase (12+ characters).\nKeep it safe: it is your recovery method.", Left = 22, Top = 18, Width = 390, Height = 48 }; Controls.Add(label);
-        first.SetBounds(22, 78, 380, 30); first.UseSystemPasswordChar = true; first.PlaceholderText = "Password";
-        second.SetBounds(22, 120, 380, 30); second.UseSystemPasswordChar = true; second.PlaceholderText = "Confirm password";
-        var submit = new Button { Text = allowPin ? "Continue" : "Create vault", Left = 270, Top = 185, Width = 132, Height = 38 };
+        Text = allowPin ? "Protect your folder" : "Protect your vault";
+        AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
+        ClientSize = new Size(520, 442); FormBorderStyle = FormBorderStyle.FixedDialog;
+        StartPosition = FormStartPosition.CenterParent; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
+        BackColor = Color.FromArgb(14, 19, 35); ForeColor = Design.Ink; Font = Design.Font(15);
+        var heading = new Label { Text = "Make it yours. Keep it private.", Bounds = new Rectangle(28, 26, 464, 34), Font = Design.Font(23, true) };
+        var guidance = new Label
+        {
+            Text = allowPin ? "Use a password with 12+ characters or a PIN with 8+ digits.\nA strong password is harder to guess."
+                : "Choose a password or passphrase with 12+ characters.\nKeep it safe: a forgotten password cannot be reset.",
+            Bounds = new Rectangle(28, 70, 464, 48), ForeColor = Design.Muted
+        };
+        var firstLabel = new Label { Text = allowPin ? "Password or folder PIN" : "Password", Bounds = new Rectangle(28, 132, 464, 22), ForeColor = Design.Muted };
+        var secondLabel = new Label { Text = "Confirm your credential", Bounds = new Rectangle(28, 218, 464, 22), ForeColor = Design.Muted };
+        first.UseSystemPasswordChar = second.UseSystemPasswordChar = true;
+        first.PlaceholderText = allowPin ? "Enter password or folder PIN" : "Enter password";
+        second.PlaceholderText = "Enter it again";
+        first.AccessibleName = firstLabel.Text; second.AccessibleName = secondLabel.Text;
+        var firstPanel = new PasswordPanel(first) { Bounds = new Rectangle(28, 160, 464, 46), TabIndex = 0 };
+        var secondPanel = new PasswordPanel(second) { Bounds = new Rectangle(28, 246, 464, 46), TabIndex = 1 };
+        var validation = new Label { Bounds = new Rectangle(28, 304, 464, 44), ForeColor = Color.FromArgb(255, 170, 130), AccessibleName = "Credential validation", AutoEllipsis = true };
+        var cancel = new DesignButton { Text = "Cancel", Bounds = new Rectangle(200, 366, 116, 44), TabIndex = 2, DialogResult = DialogResult.Cancel };
+        var submit = new DesignButton { Text = allowPin ? "Continue" : "Create vault", Glyph = AppGlyph.Lock, Primary = true, Bounds = new Rectangle(328, 366, 164, 44), TabIndex = 3 };
         submit.Click += (_, _) =>
         {
-            if (first.Text != second.Text) { MessageBox.Show(this, "The entries do not match."); return; }
+            if (first.Text != second.Text) { validation.Text = "The entries do not match. Please try again."; second.Focus(); second.SelectAll(); return; }
             try { Vault.ValidateSecret(first.Text, allowPin); }
-            catch (ArgumentException error) { MessageBox.Show(this, error.Message); return; }
+            catch (ArgumentException error) { validation.Text = error.Message; first.Focus(); return; }
             DialogResult = DialogResult.OK; Close();
         };
-        Controls.AddRange(new Control[] { first, second, submit }); AcceptButton = submit;
+        first.TextChanged += (_, _) => validation.Text = "";
+        second.TextChanged += (_, _) => validation.Text = "";
+        Controls.AddRange(new Control[] { heading, guidance, firstLabel, firstPanel, secondLabel, secondPanel, validation, cancel, submit });
+        AcceptButton = submit; CancelButton = cancel;
+        Shown += (_, _) => first.Focus();
     }
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        float scale = DeviceDpi / 96f;
+        foreach (Control control in Controls)
+        {
+            if (control is PasswordPanel panel) { panel.ScaleFactor = scale; panel.PerformLayout(); }
+            if (control is DesignButton button) button.ScaleFactor = scale;
+        }
+        base.OnLayout(e);
+    }
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Design.ApplyTitleBar(this); }
 }

@@ -2,7 +2,7 @@ param([switch]$BuildOnly)
 $ErrorActionPreference = 'Stop'
 $sdk = Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'
 if (-not (Test-Path -LiteralPath $sdk)) { $sdk = (Get-Command dotnet -ErrorAction Stop).Source }
-$output = Join-Path $PSScriptRoot 'bin\Desktop'
+$output = Join-Path $PSScriptRoot 'bin\App'
 $executable = Join-Path $output 'Folderlock.exe'
 $running = @(Get-Process Folderlock -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable })
 if ($running.Count -gt 0) {
