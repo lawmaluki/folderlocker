@@ -1,7 +1,46 @@
 # Try existing-folder protection
 
+## Validation — 13 December 2026
+
+- Release desktop build: passed with zero warnings and errors.
+- Executable suite: all 169 checks passed (62 core, 44 existing-folder,
+  63 security regressions). These exercise actual file removal/restoration,
+  incorrect passwords, busy files, interrupted operations and recovery preservation
+  with isolated disposable data; they do not drive the desktop UI.
+- The sandboxed test run could not write into an owner-only vault directory.
+  Running the same compiled suite outside that sandbox passed.
+- Visual and interactive acceptance checks below remain pending. The desktop
+  automation helper could not start (`The system cannot find the file specified`,
+  error 2), so this verification does not certify theme rendering, display scaling,
+  keyboard navigation or dialog layout.
+
+## Windows 11 interface preview
+
+Close the existing Folderlock window normally, completing its lock prompt if files
+are open, then double-click `Start-Folderlock.cmd` in the project root. The launcher
+builds and opens the latest UI. It will not replace a running app.
+
+Visual acceptance checks (manual; the core test suite does not verify rendering):
+
+- Launch in Windows light and dark modes, restarting after each theme change.
+  Check the title bar, cards, password fields, buttons and native dialogs.
+- Resize from the default window to its minimum size. Action cards should stack,
+  longer guidance should scroll, and text should retain its size. Check at 100%,
+  150% and 200% display scaling, including moving between monitors.
+- Tab through actions and password visibility buttons. Confirm focus is visible,
+  Enter unlocks only when enabled, and a revealed password is masked when focus
+  leaves its field group or the field becomes disabled.
+- Open password setup, generate a password, try mismatched entries, and cancel.
+  Validation should fit without obscuring buttons. Repeat with a contrast theme
+  enabled before launch and check labels with Windows Narrator.
+- Using only disposable trial data, inspect locked, open, recovery and failed-action
+  states. Warning text must remain readable; an open folder must not show a green
+  verified-lock status. The workflows below exercise these states.
+
+## Protection workflow
+
 For normal use, double-click `Start-Folderlock.cmd` in the project root. It opens
-the updated **Folderlock — Private by design** build without making another sample
+the updated **Folderlock** build without making another sample
 folder. `Try-Folderlock.cmd` is only for creating a new disposable trial.
 
 If locking fails, the main window now retains the error and never reports a

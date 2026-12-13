@@ -17,6 +17,7 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        Application.SetColorMode(SystemColorMode.System);
         using var instance = AppInstance.TryAcquire();
         if (instance == null)
         {
@@ -111,13 +112,14 @@ public sealed partial class MainWindow : Form
         password.Enabled = loaded && !unlocked && !busy;
         unlock.Enabled = loaded && !busy && (!unlocked || (protectedFolder != null && !HasOpenFiles));
         unlock.Text = unlocked ? "Recover files" : "Unlock";
+        unlock.Glyph = unlocked ? AppGlyph.Refresh : AppGlyph.Unlock;
         open.Enabled = loaded && unlocked && HasOpenFiles && !busy;
         add.Enabled = open.Enabled && protectedFolder == null;
         lockButton.Enabled = loaded && unlocked && !busy;
         lockButton.Text = vault != null && protectedFolder == null ? "Lock vault" : "Lock folder";
         status.Text = busy ? "Working…" : unlocked ? "Vault open" : leftovers ? "Recovery needed • files accessible" : loaded ? "Vault locked" : "Your files. Your space.";
         status.ForeColor = Design.Ink;
-        status.AccentColor = leftovers || unlocked ? Design.Amber : Color.FromArgb(106, 222, 193);
+        status.AccentColor = leftovers || unlocked ? Design.Amber : lockVerified ? Design.Success : Design.Blue;
         detail.Text = loaded ? vault!.Root : "Lock an existing folder or create a private vault to get started.";
         notice.Text = "HOW IT WORKS\n\n" + (unlocked
             ? "Files are ordinary plaintext while open and can be read by programs running as your Windows user. Close editors before locking. Lock vault saves an encrypted snapshot, verifies it, then removes the working copy.\n\nImported originals remain in their original location. Remove those separately only after checking your vault and backup."
@@ -136,7 +138,7 @@ public sealed partial class MainWindow : Form
         if (!busy && lastError != null)
         {
             status.Text = "Action failed — protection not confirmed";
-            status.ForeColor = Color.FromArgb(255, 170, 130);
+            status.ForeColor = Design.Error;
             notice.Text = "LAST ACTION: " + operation + "\n\n" + lastError
                 + "\n\nFiles may still be accessible. If the encrypted metadata is missing and the original folder is intact, use Restart protection to preserve the old vault and protect the original with a new credential.";
         }
@@ -145,6 +147,11 @@ public sealed partial class MainWindow : Form
             detail.Text = "LEGACY FORMAT — " + detail.Text;
             notice.Text += "\nLegacy vault: create fresh version-2 protection to receive the authenticated metadata format and a new data key.";
         }
+        protectionCard.StateGlyph = busy ? AppGlyph.Refresh : lastError != null ? AppGlyph.Warning
+            : !loaded ? AppGlyph.Shield : unlocked || leftovers ? AppGlyph.Unlock : AppGlyph.Lock;
+        protectionCard.StateColor = busy ? Design.Blue : lastError != null ? Design.Error
+            : unlocked || leftovers ? Design.Amber : lockVerified ? Design.Success : Design.Blue;
+        protectionCard.Invalidate();
         await Task.CompletedTask;
     }
     private async Task ProtectFolder()
@@ -290,28 +297,28 @@ internal sealed class PasswordDialog : Form
     {
         Text = existingFolder ? "Protect your folder" : "Protect your vault";
         AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(520, 442); FormBorderStyle = FormBorderStyle.FixedDialog;
+        ClientSize = new Size(520, 426); FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
-        BackColor = Color.FromArgb(14, 19, 35); ForeColor = Design.Ink; Font = Design.Font(15);
-        var heading = new Label { Text = "Make it yours. Keep it private.", Bounds = new Rectangle(28, 26, 464, 34), Font = Design.Font(23, true) };
+        BackColor = Design.Background; ForeColor = Design.Ink; Font = Design.Font(14);
+        var heading = new Label { Text = "Set your password", Bounds = new Rectangle(28, 26, 464, 34), Font = Design.Font(24, true) };
         var guidance = new Label
         {
             Text = "Use a unique password or passphrase with at least 16 characters.\nPrefer a generated password or several randomly chosen words.",
             Bounds = new Rectangle(28, 70, 464, 48), ForeColor = Design.Muted
         };
         var firstLabel = new Label { Text = "Password", Bounds = new Rectangle(28, 132, 464, 22), ForeColor = Design.Muted };
-        var secondLabel = new Label { Text = "Confirm your credential", Bounds = new Rectangle(28, 218, 464, 22), ForeColor = Design.Muted };
+        var secondLabel = new Label { Text = "Confirm password", Bounds = new Rectangle(28, 210, 464, 22), ForeColor = Design.Muted };
         first.UseSystemPasswordChar = second.UseSystemPasswordChar = true;
         first.MaxLength = second.MaxLength = 1024;
         first.PlaceholderText = "Enter password";
         second.PlaceholderText = "Enter it again";
         first.AccessibleName = firstLabel.Text; second.AccessibleName = secondLabel.Text;
-        var firstPanel = new PasswordPanel(first) { Bounds = new Rectangle(28, 160, 464, 46), TabIndex = 0 };
-        var secondPanel = new PasswordPanel(second) { Bounds = new Rectangle(28, 246, 464, 46), TabIndex = 1 };
-        var validation = new Label { Bounds = new Rectangle(28, 304, 464, 44), ForeColor = Color.FromArgb(255, 170, 130), AccessibleName = "Credential validation", AutoEllipsis = true };
-        var cancel = new DesignButton { Text = "Cancel", Bounds = new Rectangle(200, 366, 116, 44), TabIndex = 2, DialogResult = DialogResult.Cancel };
-        var submit = new DesignButton { Text = existingFolder ? "Protect folder" : "Create vault", Glyph = AppGlyph.Lock, Primary = true, Bounds = new Rectangle(328, 366, 164, 44), TabIndex = 3 };
-        var generate = new DesignButton { Text = "Generate password", Bounds = new Rectangle(28, 366, 160, 44), TabIndex = 2 };
+        var firstPanel = new PasswordPanel(first) { Bounds = new Rectangle(28, 160, 464, 40), TabIndex = 0 };
+        var secondPanel = new PasswordPanel(second) { Bounds = new Rectangle(28, 238, 464, 40), TabIndex = 1 };
+        var validation = new Label { Bounds = new Rectangle(28, 290, 464, 48), ForeColor = Design.Error, AccessibleName = "Credential validation" };
+        var cancel = new DesignButton { Text = "Cancel", Bounds = new Rectangle(200, 358, 116, 40), TabIndex = 2, DialogResult = DialogResult.Cancel };
+        var submit = new DesignButton { Text = existingFolder ? "Protect folder" : "Create vault", Glyph = AppGlyph.Lock, Primary = true, Bounds = new Rectangle(328, 358, 164, 40), TabIndex = 3 };
+        var generate = new DesignButton { Text = "Generate password", Bounds = new Rectangle(28, 358, 160, 40), TabIndex = 2 };
         cancel.TabIndex = 3; submit.TabIndex = 4;
         generate.Click += (_, _) =>
         {
@@ -322,7 +329,7 @@ internal sealed class PasswordDialog : Form
         };
         submit.Click += (_, _) =>
         {
-            validation.ForeColor = Color.FromArgb(255, 170, 130);
+            validation.ForeColor = Design.Error;
             if (first.Text != second.Text) { validation.Text = "The entries do not match. Please try again."; second.Focus(); second.SelectAll(); return; }
             try { Vault.ValidateSecret(first.Text); }
             catch (ArgumentException error) { validation.Text = error.Message; first.Focus(); return; }

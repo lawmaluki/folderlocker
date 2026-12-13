@@ -13,15 +13,22 @@ public sealed partial class MainWindow
     private readonly AccentLabel status = new();
     private readonly Label detail = new();
     private readonly InformationCard notice = new();
-    private readonly DesignButton protect = new() { Glyph = AppGlyph.FolderLock };
+    private readonly DesignButton protect = new() { Glyph = AppGlyph.FolderLock, Primary = true };
     private readonly DesignButton create = new() { Glyph = AppGlyph.Plus };
     private readonly DesignButton select = new() { Glyph = AppGlyph.Folder };
-    private readonly DesignButton unlock = new() { Glyph = AppGlyph.Refresh, Primary = true };
-    private readonly DesignButton open = new() { Glyph = AppGlyph.FolderFilled, ActionTile = true };
-    private readonly DesignButton add = new() { Glyph = AppGlyph.Upload, GlyphColor = Color.FromArgb(146, 111, 255), ActionTile = true };
-    private readonly DesignButton lockButton = new() { Glyph = AppGlyph.Lock, GlyphColor = Color.FromArgb(35, 199, 150), ActionTile = true };
+    private readonly DesignButton unlock = new() { Glyph = AppGlyph.Unlock, Primary = true };
+    private readonly DesignButton open = new() { Glyph = AppGlyph.FolderFilled, ActionTile = true, Description = "Browse unlocked files" };
+    private readonly DesignButton add = new() { Glyph = AppGlyph.Upload, ActionTile = true, Description = "Copy files into this vault" };
+    private readonly DesignButton lockButton = new() { Glyph = AppGlyph.Lock, ActionTile = true, Description = "Encrypt and lock files" };
     private readonly TextBox password = new();
     private readonly AppCanvas canvas = new();
+    private readonly Panel surface = new();
+    private readonly BrandIcon brand = new();
+    private readonly Label title = new() { Text = "Folderlock" };
+    private readonly Label subtitle = new() { Text = "Your files, private while locked." };
+    private readonly Label selectionLabel = new() { Text = "Selected folder" };
+    private readonly Label actionsLabel = new() { Text = "Folder actions" };
+    private readonly Label passwordLabel = new() { Text = "Password" };
     private readonly ProtectionPanel protectionCard = new();
     private PasswordPanel passwordPanel = null!;
     private bool layingOut;
@@ -31,29 +38,30 @@ public sealed partial class MainWindow
     private void InitializeDesign()
     {
         SuspendLayout();
-        Text = "Folderlock — Private by design";
-        AutoScaleMode = AutoScaleMode.Dpi;
-        DoubleBuffered = true;
-        BackColor = Color.FromArgb(9, 13, 26); ForeColor = Design.Ink;
-        Font = Design.Font(20);
-        MinimumSize = new Size(980, 550);
+        Text = "Folderlock";
+        AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
+        DoubleBuffered = true; BackColor = Design.Background; ForeColor = Design.Ink;
+        Font = Design.Font(14);
         Rectangle work = Screen.FromPoint(Cursor.Position).WorkingArea;
-        float fit = Math.Min(1340f / Design.CanvasWidth, Math.Min((work.Width - 70f) / Design.CanvasWidth, (work.Height - 90f) / Design.CanvasHeight));
-        ClientSize = new Size((int)(Design.CanvasWidth * fit), (int)(Design.CanvasHeight * fit));
+        float scale = DeviceDpi / 96f;
+        MinimumSize = new Size(Math.Min((int)(760 * scale), work.Width), Math.Min((int)(560 * scale), work.Height));
+        ClientSize = new Size(Math.Min((int)(1040 * scale), work.Width - 48), Math.Min((int)(760 * scale), work.Height - 80));
         StartPosition = FormStartPosition.CenterScreen;
-        canvas.Dock = DockStyle.Fill; Controls.Add(canvas);
-        canvas.Controls.AddRange(new Control[] { protect, create, select, protectionCard, open, add, lockButton, notice });
-        status.BackColor = detail.BackColor = Color.Transparent;
-        status.ForeColor = Design.Ink; detail.ForeColor = Design.Muted;
+        canvas.Dock = DockStyle.Fill; Controls.Add(canvas); canvas.Controls.Add(surface);
+        surface.BackColor = Design.Background;
+        surface.Controls.AddRange(new Control[] { brand, title, subtitle, selectionLabel, actionsLabel, protect, create, select, protectionCard, open, add, lockButton, notice });
+        foreach (var label in new Label[] { title, subtitle, selectionLabel, actionsLabel, passwordLabel, status, detail })
+        {
+            label.BackColor = Color.Transparent; label.ForeColor = Design.Ink; label.UseMnemonic = false;
+            label.TextAlign = ContentAlignment.MiddleLeft;
+        }
+        subtitle.ForeColor = detail.ForeColor = Design.Muted;
         status.AutoEllipsis = detail.AutoEllipsis = true;
-        status.TextAlign = detail.TextAlign = ContentAlignment.MiddleLeft;
-        status.UseMnemonic = detail.UseMnemonic = false;
         status.Text = "Your files. Your space."; detail.Text = "Select a folder or create a vault to get started.";
-        password.UseSystemPasswordChar = true;
-        password.PlaceholderText = "Enter password";
+        password.UseSystemPasswordChar = true; password.PlaceholderText = "Enter password";
         password.AccessibleName = "Password";
         passwordPanel = new PasswordPanel(password);
-        protectionCard.Controls.AddRange(new Control[] { status, detail, passwordPanel, unlock });
+        protectionCard.Controls.AddRange(new Control[] { status, detail, passwordLabel, passwordPanel, unlock });
         Setup(protect, "Lock existing folder", ProtectFolder);
         Setup(create, "Create vault", CreateVault);
         Setup(select, "Open folderlock", SelectVault);
@@ -64,7 +72,9 @@ public sealed partial class MainWindow
         hints.SetToolTip(protect, "Encrypt an existing folder and remove its accessible copy after verification.");
         hints.SetToolTip(create, "Create a separate encrypted vault for files you import.");
         hints.SetToolTip(select, "Select an existing .folderlock directory.");
+        foreach (var button in new[] { open, add, lockButton }) button.AccessibleDescription = button.Description;
         detail.TextChanged += (_, _) => hints.SetToolTip(detail, detail.Text);
+        status.TextChanged += (_, _) => hints.SetToolTip(status, status.Text);
         protect.TabIndex = 0; create.TabIndex = 1; select.TabIndex = 2; protectionCard.TabIndex = 3;
         passwordPanel.TabIndex = 0; password.TabIndex = 0; unlock.TabIndex = 1;
         open.TabIndex = 4; add.TabIndex = 5; lockButton.TabIndex = 6;
@@ -73,6 +83,8 @@ public sealed partial class MainWindow
             if (e.KeyCode == Keys.Enter && unlock.Enabled) { e.SuppressKeyPress = true; await Run(UnlockPassword); }
         };
         canvas.Resize += (_, _) => LayoutDesign();
+        notice.TextChanged += (_, _) => LayoutDesign();
+        DpiChanged += (_, _) => LayoutDesign();
         using (var bitmap = new Bitmap(48, 48))
         {
             using var g = Graphics.FromImage(bitmap); g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -88,45 +100,70 @@ public sealed partial class MainWindow
     {
         if (layingOut || passwordPanel == null || canvas.Width <= 0 || canvas.Height <= 0) return;
         layingOut = true;
+        int viewportWidth = canvas.ClientSize.Width;
         try
         {
-            float s = Math.Min(1, Math.Min(canvas.Width / Design.CanvasWidth, canvas.Height / Design.CanvasHeight));
-            float offset = (canvas.Width - Design.CanvasWidth * s) / 2;
-            float offsetY = Math.Min(24 * s, Math.Max(0, (canvas.Height - Design.CanvasHeight * s) / 2));
-            canvas.ScaleFactor = s; canvas.OffsetX = offset; canvas.OffsetY = offsetY;
+            // Scale with the monitor, not the window: small windows scroll instead of shrinking text.
+            float s = DeviceDpi / 96f;
             static int Px(float value) => (int)Math.Round(value);
-            void Place(Control control, float x, float y, float width, float height, bool topLevel = true) =>
-                control.SetBounds(Px(x * s + (topLevel ? offset : 0)), Px(y * s + (topLevel ? offsetY : 0)), Px(width * s), Px(height * s));
+            float available = canvas.ClientSize.Width / s;
+            float width = Math.Min(1040, Math.Max(320, available - 64));
+            float left = Math.Max(24, (available - width) / 2);
+            void Place(Control control, float x, float y, float w, float h) => control.SetBounds(Px(x * s), Px(y * s), Px(w * s), Px(h * s));
             void SetFont(Control control, float size, bool bold = false)
             {
-                float pixels = Math.Max(8, size * s);
+                float pixels = size * s;
                 if (designFonts.TryGetValue(control, out var old) && Math.Abs(old.Size - pixels) < .1f && old.Bold == bold) return;
-                var font = Design.Font(pixels, bold);
-                control.Font = font; designFonts[control] = font; old?.Dispose();
+                var font = Design.Font(pixels, bold); control.Font = font; designFonts[control] = font; old?.Dispose();
             }
             foreach (var button in new[] { protect, create, select, unlock, open, add, lockButton })
             {
-                button.ScaleFactor = s; SetFont(button, button.ActionTile ? 20 : 19, button.Primary); button.Invalidate();
+                button.ScaleFactor = s; SetFont(button, 14, button.ActionTile); button.Invalidate();
             }
-            Place(protect, 96, 146, 250, 46); Place(create, 364, 146, 190, 46); Place(select, 572, 146, 228, 46);
-            protectionCard.ScaleFactor = s; Place(protectionCard, 96, 219, 1314, 228);
-            status.ScaleFactor = s; SetFont(status, 27, true); Place(status, 100, 23, 1180, 36, false);
-            SetFont(detail, 18); Place(detail, 132, 63, 1140, 27, false);
-            passwordPanel.ScaleFactor = s; SetFont(password, 19); Place(passwordPanel, 28, 153, 930, 50, false); passwordPanel.PerformLayout();
-            Place(unlock, 980, 153, 306, 50, false);
-            Place(open, 262, 471, 315, 68); Place(add, 595, 471, 315, 68);
-            Place(lockButton, 928, 471, 315, 68);
-            notice.ScaleFactor = s; Place(notice, 96, 565, 1314, 176);
-            canvas.Invalidate(true);
+            SetFont(title, 28, true); SetFont(subtitle, 14);
+            SetFont(selectionLabel, 14, true); SetFont(actionsLabel, 14, true); SetFont(passwordLabel, 14);
+            Place(brand, left, 28, 40, 40); Place(title, left + 56, 20, width - 56, 38);
+            Place(subtitle, left + 56, 60, width - 56, 24);
+            Place(protect, left, 104, 202, 34); Place(create, left + 210, 104, 144, 34); Place(select, left + 362, 104, 168, 34);
+            Place(selectionLabel, left, 158, width, 20);
+            protectionCard.ScaleFactor = s; Place(protectionCard, left, 190, width, 192);
+            SetFont(status, 18, true); Place(status, 80, 20, width - 104, 28);
+            SetFont(detail, 13); Place(detail, 80, 50, width - 104, 24);
+            Place(passwordLabel, 24, 104, width - 48, 20);
+            passwordPanel.ScaleFactor = s; SetFont(password, 14);
+            Place(passwordPanel, 24, 132, width - 204, 40); passwordPanel.PerformLayout();
+            Place(unlock, width - 168, 132, 144, 40);
+            Place(actionsLabel, left, 406, width, 20);
+            // Stack action cards on narrow windows so their labels and descriptions remain legible.
+            float noticeY;
+            if (width < 760)
+            {
+                Place(open, left, 438, width, 76); Place(add, left, 522, width, 76); Place(lockButton, left, 606, width, 76);
+                noticeY = 706;
+            }
+            else
+            {
+                float tile = (width - 24) / 3;
+                Place(open, left, 438, tile, 80); Place(add, left + tile + 12, 438, tile, 80); Place(lockButton, left + 2 * (tile + 12), 438, tile, 80);
+                noticeY = 542;
+            }
+            notice.ScaleFactor = s;
+            int noticeHeight = notice.GetPreferredSize(new Size(Px(width * s), 0)).Height;
+            notice.SetBounds(Px(left * s), Px(noticeY * s), Px(width * s), noticeHeight); notice.PerformLayout();
+            int contentHeight = notice.Bottom + Px(28 * s);
+            surface.SetBounds(canvas.AutoScrollPosition.X, canvas.AutoScrollPosition.Y, canvas.ClientSize.Width, contentHeight);
+            canvas.AutoScrollMinSize = new Size(0, contentHeight);
+            surface.Invalidate(true);
         }
         finally { layingOut = false; }
+        // Adding/removing the vertical scrollbar changes the available width during layout.
+        if (canvas.ClientSize.Width != viewportWidth) LayoutDesign();
     }
 
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        if (!OperatingSystem.IsWindows()) return;
-        Design.ApplyTitleBar(this);
+        if (OperatingSystem.IsWindows()) Design.ApplyTitleBar(this);
     }
     protected override void Dispose(bool disposing)
     {

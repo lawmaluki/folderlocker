@@ -30,13 +30,21 @@ password prompt or filesystem driver.
 opens the app and supplies a hash checker. See [TESTING.md](TESTING.md).
 
 For normal use, double-click `../Start-Folderlock.cmd`. This opens the updated
-**Folderlock — Private by design** build without creating more sample folders.
+**Folderlock** build without creating more sample folders.
 Failures remain visible in the main window. If metadata is missing but the original
 folder is still accessible, **Lock existing folder** (or **Restart protection**
 after a failure) can create a new encrypted sibling after you explicitly choose to
 preserve the old vault. It does not repair missing historical encrypted contents.
 
 ## Build and run
+
+The interface follows Windows 11 Fluent styling with compact rounded cards,
+Segoe UI Variable typography and [Segoe Fluent Icons](https://learn.microsoft.com/en-us/windows/apps/design/iconography/segoe-fluent-icons-font).
+It uses the Windows light/dark preference when launched; restart after changing
+the theme. High-contrast colors, keyboard focus indicators and labeled password
+visibility buttons are supported. Smaller windows stack action cards and scroll
+the guidance instead of shrinking text. This remains a Windows Forms application;
+it does not use WinUI or a Mica backdrop. See [TESTING.md](TESTING.md) for visual checks.
 
 Install the [.NET 10 SDK for Windows](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then open PowerShell in this directory:
 
