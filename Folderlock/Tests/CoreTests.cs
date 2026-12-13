@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace Folderlock.Tests;
 
@@ -13,6 +14,12 @@ public static class CoreTests
     {
         try { action(); } catch { passed++; Console.WriteLine("PASS: " + name); return; }
         throw new Exception("FAILED: accepted " + name);
+    }
+    private static void Accept(Action action, string name)
+    {
+        try { action(); }
+        catch { throw new Exception("FAILED: rejected " + name); }
+        passed++; Console.WriteLine("PASS: " + name);
     }
     public static int Run()
     {
@@ -38,7 +45,20 @@ public static class CoreTests
         string vaultPath = Path.Combine(parent, "test.folderlock");
         try
         {
+            Reject(() => Vault.ValidateSecret(new string('a', 15)), "15-character password rejected");
+            Reject(() => Vault.ValidateSecret("1234567890123456"), "numeric-only password rejected");
+            Accept(() => Vault.ValidateSecret(new string('a', 16)), "16-character password accepted");
+            Accept(() => Vault.ValidateSecret("correct horse battery staple!"), "long passphrase accepted");
+            string helloRoot = Path.Combine(Vault.LocalRoot, "Hello");
+            Directory.CreateDirectory(helloRoot);
+            string legacyHelloPath = Path.Combine(helloRoot, Guid.NewGuid().ToString("N") + ".key");
+            string unrelatedPath = Path.Combine(helloRoot, "not-a-vault.key");
+            File.WriteAllBytes(legacyHelloPath, new byte[] { 1, 2, 3 });
+            File.WriteAllBytes(unrelatedPath, new byte[] { 4, 5, 6 });
+            Check(LegacyHelloKeyStore.RemoveAll() == 1 && !File.Exists(legacyHelloPath) && File.Exists(unrelatedPath), "legacy Hello cleanup removes only vault key files");
+
             using var vault = Vault.Create(vaultPath, "test-only passphrase 123!");
+            Check(vault.Header.Iterations == VaultHeader.CurrentIterations, "new vault uses strengthened password KDF work factor");
             Reject(() => Vault.Load(vaultPath), "exclusive vault access");
             string clone = Path.Combine(parent, "clone.folderlock"); Directory.CreateDirectory(clone);
             File.Copy(Path.Combine(vaultPath, "vault.json"), Path.Combine(clone, "vault.json"));
@@ -75,13 +95,41 @@ public static class CoreTests
                 string blob = Path.Combine(vaultPath, snapshot, manifest.Entries.First(e => !e.Directory).Object);
                 byte[] broken = File.ReadAllBytes(blob); broken[^1] ^= 1; File.WriteAllBytes(blob, broken);
                 Reject(() => vault.Unlock(master), "damaged vault rejects unlock");
-                Check(!vault.HasWorkspace && vault.PendingCleanup.Length == 0, "failed restore removes partial plaintext");
+                Check(!vault.HasWorkspace && vault.PendingCleanup.Length > 0, "failed restore preserves recovery plaintext when ciphertext is damaged");
                 Reject(() => Vault.DeleteManaged(parent, Path.Combine(parent, "child")), "deletion containment");
             }
             finally
             {
                 CryptographicOperations.ZeroMemory(master);
                 if (vault.HasWorkspace) Vault.DeleteManaged(vault.Workspace, Path.Combine(Vault.LocalRoot, "Open"));
+            }
+
+            string legacyPath = Path.Combine(parent, "legacy.folderlock");
+            const string legacyPassword = "legacy test password 2024!";
+            Directory.CreateDirectory(legacyPath);
+            var legacyHeader = new VaultHeader { Iterations = VaultHeader.LegacyIterations };
+            byte[] legacyDataKey = RandomNumberGenerator.GetBytes(32);
+            byte[] legacyWrappingKey = Rfc2898DeriveBytes.Pbkdf2(legacyPassword, legacyHeader.Salt, legacyHeader.Iterations, HashAlgorithmName.SHA256, 32);
+            try
+            {
+                legacyHeader.WrappedKey = Blob.Seal(legacyDataKey, legacyWrappingKey);
+                File.WriteAllBytes(Path.Combine(legacyPath, "vault.json"), JsonSerializer.SerializeToUtf8Bytes(legacyHeader));
+                string snapshot = Guid.NewGuid().ToString("N");
+                string snapshotPath = Path.Combine(legacyPath, snapshot);
+                Directory.CreateDirectory(snapshotPath);
+                File.WriteAllBytes(Path.Combine(snapshotPath, "manifest"), Blob.Seal(JsonSerializer.SerializeToUtf8Bytes(new Manifest { VaultId = legacyHeader.Id }), legacyDataKey));
+                File.WriteAllText(Path.Combine(legacyPath, "current"), snapshot);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(legacyDataKey);
+                CryptographicOperations.ZeroMemory(legacyWrappingKey);
+            }
+            using (var legacyVault = Vault.Load(legacyPath))
+            {
+                byte[] legacyKey = legacyVault.PasswordKey(legacyPassword);
+                try { Check(legacyVault.Header.Iterations == VaultHeader.LegacyIterations, "legacy vault KDF remains readable"); }
+                finally { CryptographicOperations.ZeroMemory(legacyKey); }
             }
         }
         finally { Vault.DeleteManaged(parent, Path.GetTempPath()); CryptographicOperations.ZeroMemory(key); }

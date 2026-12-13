@@ -218,7 +218,7 @@ internal sealed class ProtectionPanel : GlassPanel
         Design.Glyph(g, AppGlyph.Shield, new RectangleF(40, 37, 25, 28), Color.White, 3);
         Design.Glyph(g, AppGlyph.Folder, new RectangleF(100, 63, 21, 21), Design.Muted);
         using var line = new Pen(Color.FromArgb(51, 65, 97)); g.DrawLine(line, 28, 103, 1286, 103);
-        Design.Text(g, "P A S S W O R D  /  F O L D E R  P I N", new RectangleF(28, 121, 900, 25), 14, Design.Muted, true);
+        Design.Text(g, "P A S S W O R D", new RectangleF(28, 121, 900, 25), 14, Design.Muted, true);
         g.Restore(save);
     }
 }

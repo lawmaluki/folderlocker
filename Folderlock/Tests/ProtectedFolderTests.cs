@@ -28,7 +28,7 @@ public static class ProtectedFolderTests
         Vault.LocalRoot = Path.Combine(parent, "state");
         try
         {
-            foreach (string secret in new[] { "test-only passphrase!", "83619274" })
+            foreach (string secret in new[] { "test-only passphrase!" })
             {
                 string source = Path.Combine(parent, "Documents-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(Path.Combine(source, "nested", "empty"));
@@ -46,7 +46,7 @@ public static class ProtectedFolderTests
                     Check(!Directory.Exists(source) && !folder.Vault.HasWorkspace && folder.Vault.PendingCleanup.Length == 0, "lock removes original and staging");
                     folder.Lock(key);
                     Check(!Directory.Exists(source), "retry after completed commit is safe");
-                    Reject(() => folder.Vault.PasswordKey("incorrect credential"), "wrong password or PIN rejected");
+                    Reject(() => folder.Vault.PasswordKey("incorrect credential"), "wrong password rejected");
                     Check(!Directory.Exists(source), "wrong credential does not restore original");
                 }
                 finally { CryptographicOperations.ZeroMemory(key); folder.Vault.Dispose(); }
@@ -76,18 +76,18 @@ public static class ProtectedFolderTests
                     Check(File.ReadAllText(Path.Combine(source, "replacement.txt")) == "unrelated", "replacement directory preserved");
                     Directory.Move(source, source + "-replacement"); Directory.Move(saved, source);
                     // Simulate interruption between moving the source and committing its snapshot.
-                    Directory.Move(source, vault.Workspace);
+                    SimulateInterruptedMove(source, vault.Workspace);
                     folder.Unlock(key);
                     Check(File.ReadAllText(Path.Combine(source, "edit.txt")) == "new edits", "interrupted rename recovers original edits");
                     folder.Lock(key); folder.Unlock(key);
                     Check(File.ReadAllText(Path.Combine(source, "edit.txt")) == "new edits", "relock persists edits");
                     // Simulate a crash after snapshot commit, before the binding is marked locked,
                     // with a partial plaintext cleanup directory left behind.
-                    Directory.Move(source, vault.Workspace); vault.Lock(key);
+                    SimulateInterruptedMove(source, vault.Workspace); vault.Lock(key);
                     string leftover = vault.Workspace + ".cleanup-" + Guid.NewGuid().ToString("N");
-                    Directory.CreateDirectory(leftover); File.WriteAllText(Path.Combine(leftover, "partial.txt"), "leftover");
+                    Directory.CreateDirectory(leftover); File.WriteAllText(Path.Combine(leftover, "edit.txt"), "new edits");
                     Reject(() => vault.Lock(RandomNumberGenerator.GetBytes(32)), "invalid key cannot delete cleanup remnants");
-                    Check(File.Exists(Path.Combine(leftover, "partial.txt")), "unauthenticated cleanup preserves files");
+                    Check(File.Exists(Path.Combine(leftover, "edit.txt")), "unauthenticated cleanup preserves files");
                     folder.Unlock(key);
                     Check(File.ReadAllText(Path.Combine(source, "edit.txt")) == "new edits", "post-commit crash restores complete snapshot");
                     new ProtectedFolder(vault).Unlock(key);
@@ -147,15 +147,16 @@ public static class ProtectedFolderTests
             }
 
             string invalid = Path.Combine(parent, "invalid"); Directory.CreateDirectory(invalid);
-            Reject(() => ProtectedFolder.Prepare(invalid, "1234"), "short PIN rejected");
+            Reject(() => ProtectedFolder.Prepare(invalid, "1234"), "numeric PIN rejected");
+            Reject(() => ProtectedFolder.Prepare(invalid, "1234567890123456"), "numeric-only password rejected");
             Reject(() => ProtectedFolder.Prepare(invalid, "short"), "short password rejected");
             Check(!Directory.Exists(invalid + ".folderlock"), "invalid credentials leave no vault");
             string file = Path.Combine(invalid, "file.txt"); File.WriteAllText(file, "preserve");
             File.SetAttributes(file, FileAttributes.ReadOnly);
-            try { Reject(() => ProtectedFolder.Prepare(invalid, "83619274"), "read-only file rejected before conversion"); }
+            try { Reject(() => ProtectedFolder.Prepare(invalid, "valid test passphrase for files"), "read-only file rejected before conversion"); }
             finally { File.SetAttributes(file, FileAttributes.Normal); }
             File.WriteAllText(file + ":extra", "alternate stream");
-            Reject(() => ProtectedFolder.Prepare(invalid, "83619274"), "alternate data streams rejected before conversion");
+            Reject(() => ProtectedFolder.Prepare(invalid, "valid test passphrase for files"), "alternate data streams rejected before conversion");
             Check(File.ReadAllText(file + ":extra") == "alternate stream", "alternate data stream preserved");
             Reject(() => ProtectedFolder.ValidateLocation(Path.GetPathRoot(parent)!), "drive root rejected");
             Reject(() => ProtectedFolder.ValidateLocation(Environment.GetFolderPath(Environment.SpecialFolder.Windows)), "Windows folder rejected");
@@ -168,6 +169,18 @@ public static class ProtectedFolderTests
         {
             Vault.LocalRoot = priorLocalRoot;
             Vault.DeleteManaged(parent, Environment.CurrentDirectory);
+        }
+    }
+
+    private static void SimulateInterruptedMove(string source, string destination)
+    {
+        // Fixture setup only: Windows filter drivers can briefly retain a just-renamed
+        // directory. Production lock operations still fail immediately and preserve data.
+        for (int attempt = 0; ; attempt++)
+        {
+            try { Directory.Move(source, destination); return; }
+            catch (IOException error) when (attempt < 9 && (error.HResult & 0xffff) is 5 or 32)
+            { System.Threading.Thread.Sleep(40); }
         }
     }
 }

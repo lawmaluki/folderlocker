@@ -31,7 +31,7 @@ public sealed class ProtectedFolder
     {
         source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
         ValidateSource(source);
-        Vault.ValidateSecret(secret, true);
+        Vault.ValidateSecret(secret);
         string destination = source + ".folderlock";
         if (Directory.Exists(destination) || File.Exists(destination))
         {
@@ -58,7 +58,7 @@ public sealed class ProtectedFolder
         try
         {
             Vault.ReadManifest(key);
-            bytes = Blob.Open(Vault.ReadBounded(BindingPath, 16384), key);
+            bytes = Blob.Open(Vault.ReadBounded(BindingPath, 16384), key, Vault.Context("folder-binding"));
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -80,7 +80,7 @@ public sealed class ProtectedFolder
     private void Save(Binding binding, byte[] key)
     {
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(binding);
-        try { Vault.AtomicWrite(BindingPath, Blob.Seal(bytes, key)); }
+        try { Vault.AtomicWrite(BindingPath, Blob.Seal(bytes, key, Vault.Context("folder-binding"))); }
         finally { CryptographicOperations.ZeroMemory(bytes); }
     }
 
@@ -241,7 +241,7 @@ public sealed class ProtectedFolder
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string path, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
 
-    private static void RejectExtraStreams(string path)
+    internal static void RejectExtraStreams(string path)
     {
         IntPtr handle = FindFirstStreamW(path, 0, out var stream, 0);
         if (handle == new IntPtr(-1))

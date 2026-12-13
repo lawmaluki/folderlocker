@@ -17,11 +17,9 @@ public sealed partial class MainWindow
     private readonly DesignButton create = new() { Glyph = AppGlyph.Plus };
     private readonly DesignButton select = new() { Glyph = AppGlyph.Folder };
     private readonly DesignButton unlock = new() { Glyph = AppGlyph.Refresh, Primary = true };
-    private readonly DesignButton helloUnlock = new() { Glyph = AppGlyph.Fingerprint };
     private readonly DesignButton open = new() { Glyph = AppGlyph.FolderFilled, ActionTile = true };
     private readonly DesignButton add = new() { Glyph = AppGlyph.Upload, GlyphColor = Color.FromArgb(146, 111, 255), ActionTile = true };
     private readonly DesignButton lockButton = new() { Glyph = AppGlyph.Lock, GlyphColor = Color.FromArgb(35, 199, 150), ActionTile = true };
-    private readonly DesignButton hello = new() { Glyph = AppGlyph.Smile, GlyphColor = Design.Amber, ActionTile = true };
     private readonly TextBox password = new();
     private readonly AppCanvas canvas = new();
     private readonly ProtectionPanel protectionCard = new();
@@ -44,7 +42,7 @@ public sealed partial class MainWindow
         ClientSize = new Size((int)(Design.CanvasWidth * fit), (int)(Design.CanvasHeight * fit));
         StartPosition = FormStartPosition.CenterScreen;
         canvas.Dock = DockStyle.Fill; Controls.Add(canvas);
-        canvas.Controls.AddRange(new Control[] { protect, create, select, protectionCard, open, add, lockButton, hello, notice });
+        canvas.Controls.AddRange(new Control[] { protect, create, select, protectionCard, open, add, lockButton, notice });
         status.BackColor = detail.BackColor = Color.Transparent;
         status.ForeColor = Design.Ink; detail.ForeColor = Design.Muted;
         status.AutoEllipsis = detail.AutoEllipsis = true;
@@ -52,26 +50,24 @@ public sealed partial class MainWindow
         status.UseMnemonic = detail.UseMnemonic = false;
         status.Text = "Your files. Your space."; detail.Text = "Select a folder or create a vault to get started.";
         password.UseSystemPasswordChar = true;
-        password.PlaceholderText = "Enter password or folder PIN";
-        password.AccessibleName = "Password or folder PIN";
+        password.PlaceholderText = "Enter password";
+        password.AccessibleName = "Password";
         passwordPanel = new PasswordPanel(password);
-        protectionCard.Controls.AddRange(new Control[] { status, detail, passwordPanel, unlock, helloUnlock });
+        protectionCard.Controls.AddRange(new Control[] { status, detail, passwordPanel, unlock });
         Setup(protect, "Lock existing folder", ProtectFolder);
         Setup(create, "Create vault", CreateVault);
         Setup(select, "Open folderlock", SelectVault);
         Setup(unlock, "Unlock", UnlockPassword);
-        Setup(helloUnlock, "Use Windows Hello", UnlockHello);
         Setup(open, "Open files", () => { Process.Start(new ProcessStartInfo(OpenPath) { UseShellExecute = true }); return Task.CompletedTask; });
         Setup(add, "Import folder", ImportFolder);
         Setup(lockButton, "Lock folder", LockVault);
-        Setup(hello, "Enable Hello", ToggleHello);
         hints.SetToolTip(protect, "Encrypt an existing folder and remove its accessible copy after verification.");
         hints.SetToolTip(create, "Create a separate encrypted vault for files you import.");
         hints.SetToolTip(select, "Select an existing .folderlock directory.");
         detail.TextChanged += (_, _) => hints.SetToolTip(detail, detail.Text);
         protect.TabIndex = 0; create.TabIndex = 1; select.TabIndex = 2; protectionCard.TabIndex = 3;
-        passwordPanel.TabIndex = 0; password.TabIndex = 0; unlock.TabIndex = 1; helloUnlock.TabIndex = 2;
-        open.TabIndex = 4; add.TabIndex = 5; lockButton.TabIndex = 6; hello.TabIndex = 7;
+        passwordPanel.TabIndex = 0; password.TabIndex = 0; unlock.TabIndex = 1;
+        open.TabIndex = 4; add.TabIndex = 5; lockButton.TabIndex = 6;
         password.KeyDown += async (_, e) =>
         {
             if (e.KeyCode == Keys.Enter && unlock.Enabled) { e.SuppressKeyPress = true; await Run(UnlockPassword); }
@@ -108,7 +104,7 @@ public sealed partial class MainWindow
                 var font = Design.Font(pixels, bold);
                 control.Font = font; designFonts[control] = font; old?.Dispose();
             }
-            foreach (var button in new[] { protect, create, select, unlock, helloUnlock, open, add, lockButton, hello })
+            foreach (var button in new[] { protect, create, select, unlock, open, add, lockButton })
             {
                 button.ScaleFactor = s; SetFont(button, button.ActionTile ? 20 : 19, button.Primary); button.Invalidate();
             }
@@ -116,10 +112,10 @@ public sealed partial class MainWindow
             protectionCard.ScaleFactor = s; Place(protectionCard, 96, 219, 1314, 228);
             status.ScaleFactor = s; SetFont(status, 27, true); Place(status, 100, 23, 1180, 36, false);
             SetFont(detail, 18); Place(detail, 132, 63, 1140, 27, false);
-            passwordPanel.ScaleFactor = s; SetFont(password, 19); Place(passwordPanel, 28, 153, 722, 50, false); passwordPanel.PerformLayout();
-            Place(unlock, 770, 153, 220, 50, false); Place(helloUnlock, 1010, 153, 276, 50, false);
-            Place(open, 96, 471, 315, 68); Place(add, 429, 471, 315, 68);
-            Place(lockButton, 762, 471, 315, 68); Place(hello, 1095, 471, 315, 68);
+            passwordPanel.ScaleFactor = s; SetFont(password, 19); Place(passwordPanel, 28, 153, 930, 50, false); passwordPanel.PerformLayout();
+            Place(unlock, 980, 153, 306, 50, false);
+            Place(open, 262, 471, 315, 68); Place(add, 595, 471, 315, 68);
+            Place(lockButton, 928, 471, 315, 68);
             notice.ScaleFactor = s; Place(notice, 96, 565, 1314, 176);
             canvas.Invalidate(true);
         }

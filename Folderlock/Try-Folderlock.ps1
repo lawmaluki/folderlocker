@@ -22,9 +22,9 @@ Folderlock disposable trial
 
 1. Click Lock existing folder and select:
 $sample
-2. Choose a test password (12+ characters) or test PIN (8+ digits).
+2. Choose a test password or passphrase of at least 16 characters.
 3. Confirm. SampleFolder should disappear; SampleFolder.folderlock should remain.
-4. Try a wrong password/PIN. SampleFolder must remain absent.
+4. Try a wrong password. SampleFolder must remain absent.
 5. Unlock using the correct credential. SampleFolder should return at the same path.
 6. While unlocked, double-click Verify-restored.cmd in this trial folder.
    It should report PASS for all files and the empty subfolder.
@@ -34,8 +34,8 @@ $sample
    SampleFolder.folderlock to unlock again.
 
 Only use disposable files until broader device testing and security review.
-Keep the entire .folderlock directory. There is no password/PIN reset.
-An independent numeric PIN is easier to guess than a strong password.
+Keep the entire .folderlock directory. There is no password reset.
+Use a unique password; copied vaults can be attacked offline.
 "@
 $instructions | Set-Content -LiteralPath (Join-Path $trial 'READ-ME.txt') -Encoding UTF8
 $verifyScript = Join-Path $PSScriptRoot 'Verify-FolderlockDemo.ps1'

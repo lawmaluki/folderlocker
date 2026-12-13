@@ -17,6 +17,36 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        using var instance = AppInstance.TryAcquire();
+        if (instance == null)
+        {
+            MessageBox.Show("Folderlock is already running in this Windows session.", "Folderlock already open", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        bool anotherInstance = false;
+        foreach (Process process in Process.GetProcessesByName("Folderlock"))
+        {
+            using (process)
+                if (process.Id != Environment.ProcessId) anotherInstance = true;
+        }
+        if (anotherInstance)
+        {
+            MessageBox.Show("Another Folderlock process is still running. Close every Folderlock window and start this version again. The security update will not run alongside an older process.",
+                "Close older Folderlock process", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        int removedHelloKeys;
+        try { removedHelloKeys = LegacyHelloKeyStore.RemoveAll(); }
+        catch (Exception error)
+        {
+            MessageBox.Show("Folderlock could not remove old Windows Hello key caches, so it will not start. Resolve the file access problem and try again.\n\n" + error.Message,
+                "Folderlock security check failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+        if (removedHelloKeys > 0)
+            MessageBox.Show(
+                "Windows Hello key caches from an older Folderlock version were removed because other programs running as your Windows user could bypass its prompt.\n\nUse your vault password. Removing these files cannot revoke copies made earlier or guarantee secure erasure. If an old vault used Hello, create a fresh vault with a new password, verify it, and retire the old vault and its backups.",
+                "Legacy Windows Hello keys removed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         Application.Run(new MainWindow());
     }
 }
@@ -57,7 +87,7 @@ public sealed partial class MainWindow : Form
         catch (Exception ex)
         {
             lastError = ex is CryptographicException
-                ? "The password/PIN is incorrect, or the encrypted data could not be verified."
+                ? "The password is incorrect, or the encrypted data could not be verified."
                 : ex.Message;
             lockVerified = false;
             // Leave the result visible in the main window; a dismissed dialog must not hide failure.
@@ -83,34 +113,37 @@ public sealed partial class MainWindow : Form
         unlock.Text = unlocked ? "Recover files" : "Unlock";
         open.Enabled = loaded && unlocked && HasOpenFiles && !busy;
         add.Enabled = open.Enabled && protectedFolder == null;
-        lockButton.Enabled = hello.Enabled = loaded && unlocked && !busy;
+        lockButton.Enabled = loaded && unlocked && !busy;
         lockButton.Text = vault != null && protectedFolder == null ? "Lock vault" : "Lock folder";
-        helloUnlock.Enabled = loaded && !unlocked && !busy && HelloService.Enrolled(vault!);
-        hello.Text = loaded && HelloService.Enrolled(vault!) ? "Disable Hello" : "Enable Hello";
         status.Text = busy ? "Working…" : unlocked ? "Vault open" : leftovers ? "Recovery needed • files accessible" : loaded ? "Vault locked" : "Your files. Your space.";
         status.ForeColor = Design.Ink;
         status.AccentColor = leftovers || unlocked ? Design.Amber : Color.FromArgb(106, 222, 193);
         detail.Text = loaded ? vault!.Root : "Lock an existing folder or create a private vault to get started.";
         notice.Text = "HOW IT WORKS\n\n" + (unlocked
-            ? "Work on files inside the app's opened folder. Close editors before locking. Lock vault saves an encrypted snapshot, verifies it, then removes the working copy.\n\nImported originals remain in their original location. Remove those separately only after checking your vault and backup."
-            : "Unlock with your vault password. Windows Hello can optionally use your device PIN, fingerprint or face when configured in Windows.\n\nThis is a development build. Keep backups and use test files first. A forgotten password cannot be reset to recover encrypted data.");
+            ? "Files are ordinary plaintext while open and can be read by programs running as your Windows user. Close editors before locking. Lock vault saves an encrypted snapshot, verifies it, then removes the working copy.\n\nImported originals remain in their original location. Remove those separately only after checking your vault and backup."
+            : "Unlock with your vault password.\n\nThis is a development build. Keep backups and use test files first. A forgotten password cannot be reset to recover encrypted data.");
         if (!loaded)
-            notice.Text = "A PRIVATE SPACE FOR YOUR FILES\n\nLock existing folder protects files in their current location. Create vault makes a separate encrypted space. Open folderlock returns to a vault you already have.\n\nUse test files and keep an independent backup. A forgotten password or folder PIN cannot be reset.";
+            notice.Text = "A PRIVATE SPACE FOR YOUR FILES\n\nYour files are encrypted while locked. When opened, they are ordinary plaintext accessible to programs running as your Windows user. Lock existing folder protects a folder in place; Create vault makes a separate encrypted space.\n\nUse test files and keep an independent backup. A forgotten password cannot be reset.";
         if (protectedFolder != null)
         {
-            status.Text = busy ? operation + "…" : unlocked ? "Folder open / files accessible" : lockVerified ? "Folder locked / verified" : "Folder selected / unlock to inspect";
+            status.Text = busy ? operation + "…" : unlocked ? "Folder open / files accessible" : leftovers ? "Recovery needed / files accessible" : lockVerified ? "Folder locked / verified" : "Folder selected / unlock to inspect";
             detail.Text = unlocked ? protectedFolder.FolderPath ?? vault!.Root : vault!.Root;
             notice.Text = "EXISTING FOLDER PROTECTION\n\n" + (unlocked
-                ? "Open files uses the original folder location. Close all programs using these files, then Lock folder to save and verify an encrypted snapshot and remove the accessible folder. If a lock fails, keep both locations and retry."
-                : "Enter the password or folder PIN to restore the original folder beside this .folderlock. An interrupted session may have left accessible files; authenticate to recover, then lock again.")
-                + "\n\nKeep the entire .folderlock directory. Use disposable files and an independent backup while testing. A forgotten password or PIN cannot be reset.";
+                ? "Files are ordinary plaintext while open and can be read by programs running as your Windows user. Close all programs using them, then Lock folder to save and verify an encrypted snapshot and remove the accessible folder. If a lock fails, keep both locations and retry."
+                : "Enter the password to restore the original folder beside this .folderlock. An interrupted session may have left accessible files; authenticate to recover, then lock again.")
+                + "\n\nKeep the entire .folderlock directory. Use disposable files and an independent backup while testing. A forgotten password cannot be reset.";
         }
         if (!busy && lastError != null)
         {
             status.Text = "Action failed — protection not confirmed";
             status.ForeColor = Color.FromArgb(255, 170, 130);
             notice.Text = "LAST ACTION: " + operation + "\n\n" + lastError
-                + "\n\nFiles may still be accessible. If the encrypted metadata is missing and the original folder is intact, use Restart folder protection to preserve the old vault and protect the original with a new credential.";
+                + "\n\nFiles may still be accessible. If the encrypted metadata is missing and the original folder is intact, use Restart protection to preserve the old vault and protect the original with a new credential.";
+        }
+        if (loaded && vault!.IsLegacy)
+        {
+            detail.Text = "LEGACY FORMAT — " + detail.Text;
+            notice.Text += "\nLegacy vault: create fresh version-2 protection to receive the authenticated metadata format and a new data key.";
         }
         await Task.CompletedTask;
     }
@@ -129,21 +162,26 @@ public sealed partial class MainWindow : Form
         if (preserveExisting && MessageBox.Show(this,
             "An encrypted sibling already exists.\n\nCreate new protection for the accessible original folder?\n\nThe existing .folderlock will be preserved. A new encrypted sibling with a unique name will use the credential you choose next. Old encrypted contents are not repaired or merged. Continue only if the original folder contains the files you want to protect.",
             "Preserve existing vault", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-        using var credentials = new PasswordDialog(allowPin: true);
+        using var credentials = new PasswordDialog(existingFolder: true);
         if (credentials.ShowDialog(this) != DialogResult.OK) return;
         if (MessageBox.Show(this,
-            "Lock this folder?\n\n" + selectedPath + "\n\nThe app will encrypt and verify its contents, then remove the accessible folder. Keep the sibling .folderlock directory; unlocking restores your folder here.\n\nClose all programs using these files. Keep an independent backup. File permissions, timestamps and other filesystem metadata are not preserved. A numeric PIN is easier to guess than a strong password. Use test files first.",
+            "Lock this folder?\n\n" + selectedPath + "\n\nThe app will encrypt and verify its contents, then remove the accessible folder. Keep the sibling .folderlock directory; unlocking restores your folder here.\n\nClose all programs using these files. Keep an independent backup. File permissions, timestamps and other filesystem metadata are not preserved. Use a long, unique password. Use test files first.",
             "Encrypt existing folder", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
-        string secret = credentials.Secret;
-        var prepared = await Task.Run(() => ProtectedFolder.Prepare(selectedPath, secret, preserveExisting));
+        string secret = credentials.TakeSecret();
+        ProtectedFolder prepared;
         byte[] candidate;
-        try { candidate = await Task.Run(() => prepared.Vault.PasswordKey(secret)); }
-        catch { prepared.Vault.Dispose(); throw; }
+        try
+        {
+            prepared = await Task.Run(() => ProtectedFolder.Prepare(selectedPath, secret, preserveExisting));
+            try { candidate = await Task.Run(() => prepared.Vault.PasswordKey(secret)); }
+            catch { prepared.Vault.Dispose(); throw; }
+        }
+        finally { secret = string.Empty; }
         if (key != null) CryptographicOperations.ZeroMemory(key);
         vault?.Dispose(); vault = prepared.Vault; protectedFolder = prepared;
         key = candidate; lockVerified = false;
         await LockVault();
-        MessageBox.Show(this, "Folder locked. To restore it, enter your password or PIN and choose Unlock.\n\nEncrypted folder:\n" + vault.Root, "Folder locked");
+        MessageBox.Show(this, "Folder locked. To restore it, enter your password and choose Unlock.\n\nEncrypted folder:\n" + vault.Root, "Folder locked");
     }
     private async Task CreateVault()
     {
@@ -151,8 +189,10 @@ public sealed partial class MainWindow : Form
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         using var credentials = new PasswordDialog();
         if (credentials.ShowDialog(this) != DialogResult.OK) return;
-        string destination = dialog.FileName, secret = credentials.Secret;
-        var newVault = await Task.Run(() => Vault.Create(destination, secret));
+        string destination = dialog.FileName, secret = credentials.TakeSecret();
+        Vault newVault;
+        try { newVault = await Task.Run(() => Vault.Create(destination, secret)); }
+        finally { secret = string.Empty; }
         vault?.Dispose(); vault = newVault; protectedFolder = null; lockVerified = false; lastError = null;
     }
     private Task SelectVault()
@@ -161,7 +201,12 @@ public sealed partial class MainWindow : Form
         if (dialog.ShowDialog(this) == DialogResult.OK)
         {
             if (vault != null && Path.GetFullPath(dialog.SelectedPath).Equals(vault.Root, StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
-            var selected = Vault.Load(dialog.SelectedPath); vault?.Dispose(); vault = selected;
+            var selected = Vault.Load(dialog.SelectedPath);
+            if (selected.IsLegacy && MessageBox.Show(this,
+                "This vault uses the legacy format. It remains available for recovery, but its metadata is not protected by the new version-2 context checks.\n\nRecover and verify your files, then protect them in a fresh vault with a new password and data key. Existing vaults are not upgraded in place. Old copies and previously leaked keys cannot be revoked.\n\nOpen this legacy vault?",
+                "Legacy vault — migration recommended", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK)
+            { selected.Dispose(); return Task.CompletedTask; }
+            vault?.Dispose(); vault = selected;
             protectedFolder = selected.Header.ExistingFolder ? new ProtectedFolder(selected) : null;
             lockVerified = false;
             lastError = null;
@@ -171,10 +216,11 @@ public sealed partial class MainWindow : Form
     private async Task UnlockPassword()
     {
         string value = password.Text; password.Clear();
-        byte[] candidate = key != null ? (byte[])key.Clone() : await Task.Run(() => vault!.PasswordKey(value));
+        byte[] candidate;
+        try { candidate = key != null ? (byte[])key.Clone() : await Task.Run(() => vault!.PasswordKey(value)); }
+        finally { value = string.Empty; }
         await FinishUnlock(candidate);
     }
-    private async Task UnlockHello() => await FinishUnlock(await HelloService.Unlock(vault!, Handle));
     private async Task FinishUnlock(byte[] candidate)
     {
         try
@@ -216,13 +262,6 @@ public sealed partial class MainWindow : Form
         lockVerified = true;
         lastError = null;
     }
-    private async Task ToggleHello()
-    {
-        if (HelloService.Enrolled(vault!)) { HelloService.Disable(vault!); return; }
-        if (!await HelloService.Available()) throw new InvalidOperationException("Set up Windows Hello in Windows Settings → Accounts → Sign-in options first. Your password still works without biometric hardware.");
-        if (MessageBox.Show(this, "Windows Hello is a convenience option on this Windows account. It stores an account-protected copy of the vault key.\n\nSoftware already running as your Windows user could access that key without the Hello prompt. Keep this disabled if you need password-only protection from other software on your account.\n\nEnable Windows Hello?", "Enable device unlock", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
-        await HelloService.Enroll(vault!, key!, Handle);
-    }
     private async void OnClosing(object? sender, FormClosingEventArgs e)
     {
         if (closing) return;
@@ -246,10 +285,10 @@ public sealed partial class MainWindow : Form
 internal sealed class PasswordDialog : Form
 {
     private readonly TextBox first = new(), second = new();
-    public string Secret => first.Text;
-    public PasswordDialog(bool allowPin = false)
+    public string TakeSecret() { string secret = first.Text; first.Clear(); second.Clear(); return secret; }
+    public PasswordDialog(bool existingFolder = false)
     {
-        Text = allowPin ? "Protect your folder" : "Protect your vault";
+        Text = existingFolder ? "Protect your folder" : "Protect your vault";
         AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(520, 442); FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
@@ -257,31 +296,41 @@ internal sealed class PasswordDialog : Form
         var heading = new Label { Text = "Make it yours. Keep it private.", Bounds = new Rectangle(28, 26, 464, 34), Font = Design.Font(23, true) };
         var guidance = new Label
         {
-            Text = allowPin ? "Use a password with 12+ characters or a PIN with 8+ digits.\nA strong password is harder to guess."
-                : "Choose a password or passphrase with 12+ characters.\nKeep it safe: a forgotten password cannot be reset.",
+            Text = "Use a unique password or passphrase with at least 16 characters.\nPrefer a generated password or several randomly chosen words.",
             Bounds = new Rectangle(28, 70, 464, 48), ForeColor = Design.Muted
         };
-        var firstLabel = new Label { Text = allowPin ? "Password or folder PIN" : "Password", Bounds = new Rectangle(28, 132, 464, 22), ForeColor = Design.Muted };
+        var firstLabel = new Label { Text = "Password", Bounds = new Rectangle(28, 132, 464, 22), ForeColor = Design.Muted };
         var secondLabel = new Label { Text = "Confirm your credential", Bounds = new Rectangle(28, 218, 464, 22), ForeColor = Design.Muted };
         first.UseSystemPasswordChar = second.UseSystemPasswordChar = true;
-        first.PlaceholderText = allowPin ? "Enter password or folder PIN" : "Enter password";
+        first.MaxLength = second.MaxLength = 1024;
+        first.PlaceholderText = "Enter password";
         second.PlaceholderText = "Enter it again";
         first.AccessibleName = firstLabel.Text; second.AccessibleName = secondLabel.Text;
         var firstPanel = new PasswordPanel(first) { Bounds = new Rectangle(28, 160, 464, 46), TabIndex = 0 };
         var secondPanel = new PasswordPanel(second) { Bounds = new Rectangle(28, 246, 464, 46), TabIndex = 1 };
         var validation = new Label { Bounds = new Rectangle(28, 304, 464, 44), ForeColor = Color.FromArgb(255, 170, 130), AccessibleName = "Credential validation", AutoEllipsis = true };
         var cancel = new DesignButton { Text = "Cancel", Bounds = new Rectangle(200, 366, 116, 44), TabIndex = 2, DialogResult = DialogResult.Cancel };
-        var submit = new DesignButton { Text = allowPin ? "Continue" : "Create vault", Glyph = AppGlyph.Lock, Primary = true, Bounds = new Rectangle(328, 366, 164, 44), TabIndex = 3 };
+        var submit = new DesignButton { Text = existingFolder ? "Protect folder" : "Create vault", Glyph = AppGlyph.Lock, Primary = true, Bounds = new Rectangle(328, 366, 164, 44), TabIndex = 3 };
+        var generate = new DesignButton { Text = "Generate password", Bounds = new Rectangle(28, 366, 160, 44), TabIndex = 2 };
+        cancel.TabIndex = 3; submit.TabIndex = 4;
+        generate.Click += (_, _) =>
+        {
+            first.Text = second.Text = Vault.GeneratePassword();
+            validation.ForeColor = Design.Muted;
+            validation.Text = "Generated and filled. Use the eye button to view it and save it somewhere safe.";
+            first.Focus();
+        };
         submit.Click += (_, _) =>
         {
+            validation.ForeColor = Color.FromArgb(255, 170, 130);
             if (first.Text != second.Text) { validation.Text = "The entries do not match. Please try again."; second.Focus(); second.SelectAll(); return; }
-            try { Vault.ValidateSecret(first.Text, allowPin); }
+            try { Vault.ValidateSecret(first.Text); }
             catch (ArgumentException error) { validation.Text = error.Message; first.Focus(); return; }
             DialogResult = DialogResult.OK; Close();
         };
         first.TextChanged += (_, _) => validation.Text = "";
         second.TextChanged += (_, _) => validation.Text = "";
-        Controls.AddRange(new Control[] { heading, guidance, firstLabel, firstPanel, secondLabel, secondPanel, validation, cancel, submit });
+        Controls.AddRange(new Control[] { heading, guidance, firstLabel, firstPanel, secondLabel, secondPanel, validation, generate, cancel, submit });
         AcceptButton = submit; CancelButton = cancel;
         Shown += (_, _) => first.Focus();
     }

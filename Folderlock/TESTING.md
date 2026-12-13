@@ -10,11 +10,11 @@ means the encrypted metadata is incomplete; closing editors cannot repair it.
 If the original folder is still accessible and contains the files you need:
 
 1. In the updated app, choose **Lock existing folder** and select the original,
-   or **Restart folder protection** after a failed lock in that window.
+   or **Restart protection** after a failed lock in that window.
 2. Agree to preserve the existing encrypted sibling and create a new one.
 3. Choose a credential and confirm protection. The old vault is left unchanged;
    a uniquely named `.folderlock` holds the new encrypted snapshot.
-4. Confirm **Folder locked — verified**, then unlock and check the original files.
+4. Confirm **Folder locked / verified**, then unlock and check the original files.
 
 This protects the accessible original; it does not reconstruct missing old
 encrypted data. Keep all old vaults until you have verified your files and backups.
@@ -28,7 +28,7 @@ SDK. The launcher bypasses execution policy only for its own PowerShell process;
 it does not change the machine's policy.
 
 1. Click **Lock existing folder**. Select the generated **SampleFolder**, not its parent.
-2. Set a password of at least 12 characters or an independent numeric PIN of at least 8 digits.
+2. Set a unique password or passphrase of at least 16 characters. Numeric-only credentials are rejected.
 3. Confirm locking. The original `SampleFolder` disappears and its encrypted sibling
    `SampleFolder.folderlock` remains. Do not delete or modify that encrypted directory.
 4. Enter an incorrect credential. Unlocking must fail without restoring the folder.
@@ -51,13 +51,31 @@ For automatic checks, from the project root:
 & 'C:\Program Files\dotnet\dotnet.exe' run --project Folderlock/Tests/Folderlock.Tests.csproj
 ```
 
-These exercise encryption, actual folder removal/restoration, password and PIN
+These exercise encryption, actual folder removal/restoration, password
 access, restart, interrupted directory moves, edits, busy files, conflicting and
 replaced directories, tampering, corruption, unsupported streams and protected
 locations. Tests create isolated directories and remove only their own test data.
 
-This is a prototype. Use independent backups and disposable files first. A PIN
-is vulnerable to offline guessing; prefer a strong password. System/application
+The suite also checks the version-2 format and rejects encrypted-file substitution
+for manifests/bindings, header-mode changes, and format downgrades. It verifies
+legacy temporary-cache cleanup, private Windows ACLs, fixed-size key unwrap,
+buffer wiping, legacy PIN recovery, and preservation of late edits or new files
+during cleanup. A damaged encrypted counterpart must not cause deletion of its
+plaintext recovery copy. These tests use ordinary Windows account permissions;
+a sandbox token may intentionally lack access to the private test directories.
+
+The security regressions in `Tests/SecurityTests.cs` run automatically with the
+main suite above; no separate test launcher is required.
+
+New vaults use version 2 and require local NTFS or ReFS storage. Opening a legacy
+vault shows a migration warning. Verify migration using the copy/relock/new-vault
+workflow in [README.md](README.md); existing vaults are not rewritten in place.
+If an operation leaves `.cleanup-...` plaintext, preserve it. Changed or unexpected
+files will block automatic cleanup until explicitly recovered; retry is not permission
+to discard them.
+
+This is a prototype. Use independent backups and disposable files first. A copied
+vault can be attacked offline, so use a unique, high-entropy password. System/application
 folders, app-data, drive roots, network shares, detected OneDrive paths, reparse
 points/cloud placeholders, read-only/system/EFS files, hard links and alternate
 streams are rejected. Other sync tools cannot all be detected: choose a folder
@@ -65,7 +83,14 @@ outside any sync service. File permissions, timestamps and other metadata are
 not preserved. Close all writers while locking. Do not move, replace or modify
 the encrypted sibling or original folder externally during an open session.
 This does not intercept Explorer or provide a password prompt on double-click.
+Files are ordinary plaintext while unlocked and are accessible to same-account
+programs. Windows Hello unlock has been removed; recognized completed and temporary
+legacy caches are deleted at startup, but this cannot revoke copies or guarantee
+secure erasure. New versions use a cooperative session/user mutex. The additional
+process-name scan cannot prevent renamed or later-started old builds; close old
+instances before relying on this version. Newly restored directories use owner/SYSTEM
+permissions instead of preserving the original ACLs.
 
 Disk-full, power-loss and malicious concurrent-writer behavior still require
 broader testing. Removing plaintext is not secure erasure. There is no forgotten
-credential reset. Windows Hello remains an optional device convenience feature.
+credential reset.

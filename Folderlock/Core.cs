@@ -13,12 +13,12 @@ namespace Folderlock;
 public static class Blob
 {
     public const int Chunk = 1024 * 1024;
-    public static void Encrypt(Stream input, Stream output, byte[] master)
+    public static void Encrypt(Stream input, Stream output, byte[] master, byte[]? context = null)
     {
         byte[] header = new byte[36];
-        Encoding.ASCII.GetBytes("FLB1").CopyTo(header, 0);
+        Encoding.ASCII.GetBytes(context == null ? "FLB1" : "FLB2").CopyTo(header, 0);
         RandomNumberGenerator.Fill(header.AsSpan(4));
-        byte[] key = HMACSHA256.HashData(master, header);
+        byte[] key = HMACSHA256.HashData(master, context == null ? header : header.Concat(context).ToArray());
         byte[] plain = new byte[Chunk];
         byte[] cipher = new byte[Chunk];
         try
@@ -42,11 +42,12 @@ public static class Blob
         finally { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(plain); }
     }
 
-    public static void Decrypt(Stream input, Stream output, byte[] master)
+    public static void Decrypt(Stream input, Stream output, byte[] master, byte[]? context = null)
     {
         byte[] header = new byte[36]; input.ReadExactly(header);
-        if (!header.AsSpan(0, 4).SequenceEqual("FLB1"u8)) throw new InvalidDataException("Unsupported encrypted file.");
-        byte[] key = HMACSHA256.HashData(master, header), plain = new byte[Chunk], cipher = new byte[Chunk];
+        if (!header.AsSpan(0, 4).SequenceEqual(context == null ? "FLB1"u8 : "FLB2"u8))
+            throw new InvalidDataException("Encrypted format does not match the expected vault version.");
+        byte[] key = HMACSHA256.HashData(master, context == null ? header : header.Concat(context).ToArray()), plain = new byte[Chunk], cipher = new byte[Chunk];
         try
         {
             using var aes = new AesGcm(key, 16);
@@ -71,23 +72,65 @@ public static class Blob
         finally { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(plain); }
     }
 
-    public static byte[] Seal(byte[] value, byte[] key)
+    public static byte[] Seal(byte[] value, byte[] key, byte[]? context = null)
     {
         using var input = new MemoryStream(value); using var output = new MemoryStream();
-        Encrypt(input, output, key); return output.ToArray();
+        Encrypt(input, output, key, context); return output.ToArray();
     }
-    public static byte[] Open(byte[] value, byte[] key)
+    public static byte[] Open(byte[] value, byte[] key, byte[]? context = null)
     {
-        using var input = new MemoryStream(value); using var output = new MemoryStream();
-        Decrypt(input, output, key); return output.ToArray();
+        // Plaintext cannot exceed ciphertext length. Preallocation prevents secret-bearing
+        // buffers being abandoned during MemoryStream growth, and Dispose clears this copy.
+        using var input = new MemoryStream(value); using var output = new WipingBuffer(value.Length);
+        Decrypt(input, output, key, context); return output.ToArray();
+    }
+    internal static byte[] OpenKey(byte[] value, byte[] wrapping, byte[]? context)
+    {
+        byte[] key = new byte[32];
+        try
+        {
+            using var input = new MemoryStream(value);
+            using var output = new MemoryStream(key, writable: true);
+            output.SetLength(0); // Fixed buffer: no ToArray and no second retained key copy.
+            Decrypt(input, output, wrapping, context);
+            if (output.Length != key.Length) throw new CryptographicException("Invalid data key length.");
+            return key;
+        }
+        catch (Exception error)
+        {
+            CryptographicOperations.ZeroMemory(key);
+            if (error is NotSupportedException) throw new CryptographicException("Invalid data key length.", error);
+            throw;
+        }
+    }
+}
+
+internal sealed class WipingBuffer : MemoryStream
+{
+    public WipingBuffer(int capacity) : base(capacity) { }
+    public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+    public override void Write(ReadOnlySpan<byte> buffer)
+    {
+        if (Position + buffer.Length > Capacity) throw new InvalidDataException("Plaintext exceeds its bounded buffer.");
+        long end = Position + buffer.Length;
+        if (end > Length) SetLength(end);
+        buffer.CopyTo(GetBuffer().AsSpan((int)Position, buffer.Length));
+        Position = end;
+    }
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && TryGetBuffer(out var buffer)) CryptographicOperations.ZeroMemory(buffer.Array!);
+        base.Dispose(disposing);
     }
 }
 
 public sealed class VaultHeader
 {
+    public const int CurrentIterations = 1200000;
+    public const int LegacyIterations = 600000;
     public int Version { get; set; } = 1;
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public int Iterations { get; set; } = 600000;
+    public int Iterations { get; set; } = CurrentIterations;
     public byte[] Salt { get; set; } = RandomNumberGenerator.GetBytes(32);
     public byte[] WrappedKey { get; set; } = Array.Empty<byte>();
     public bool ExistingFolder { get; set; }
@@ -124,8 +167,8 @@ public sealed class Vault : IDisposable
         Root = System.IO.Path.GetFullPath(root);
         SafeTree(Root);
         Header = JsonSerializer.Deserialize<VaultHeader>(ReadBounded(System.IO.Path.Combine(Root, HeaderName), 16384)) ?? throw new InvalidDataException("Invalid vault header.");
-        if (Header.Version != 1 || !Guid.TryParseExact(Header.Id, "N", out _) || Header.Salt.Length != 32 ||
-            Header.Iterations != 600000 || Header.WrappedKey.Length > 1024)
+        if (Header.Version is not (1 or 2) || !Guid.TryParseExact(Header.Id, "N", out _) || Header.Salt == null || Header.Salt.Length != 32 ||
+            Header.Iterations is not (VaultHeader.CurrentIterations or VaultHeader.LegacyIterations) || Header.WrappedKey == null || Header.WrappedKey.Length > 1024)
             throw new InvalidDataException("Unsupported vault header.");
         lease = new FileStream(System.IO.Path.Combine(Root, ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         try
@@ -140,21 +183,21 @@ public sealed class Vault : IDisposable
     public static Vault Load(string root) => new(root);
     public static Vault Create(string root, string password, bool existingFolder = false)
     {
-        ValidateSecret(password, existingFolder);
+        ValidateSecret(password);
         if (System.IO.Directory.Exists(root) || File.Exists(root)) throw new IOException("Choose a new vault name.");
-        System.IO.Directory.CreateDirectory(root);
-        var header = new VaultHeader { ExistingFolder = existingFolder }; byte[] key = RandomNumberGenerator.GetBytes(32);
+        SecurityFilesystem.CreatePrivateDirectory(root);
+        var header = new VaultHeader { Version = 2, ExistingFolder = existingFolder }; byte[] key = RandomNumberGenerator.GetBytes(32);
         byte[] wrapping = Derive(password, header);
         try
         {
-            header.WrappedKey = Blob.Seal(key, wrapping);
+            header.WrappedKey = Blob.Seal(key, wrapping, WrappingContext(header));
             AtomicWrite(System.IO.Path.Combine(root, HeaderName), JsonSerializer.SerializeToUtf8Bytes(header));
             var vault = new Vault(root);
             try
             {
                 string snapshot = Guid.NewGuid().ToString("N");
                 string folder = System.IO.Path.Combine(root, snapshot); System.IO.Directory.CreateDirectory(folder);
-                File.WriteAllBytes(System.IO.Path.Combine(folder, "manifest"), Blob.Seal(JsonSerializer.SerializeToUtf8Bytes(new Manifest { VaultId = header.Id }), key));
+                AtomicWrite(System.IO.Path.Combine(folder, "manifest"), Blob.Seal(JsonSerializer.SerializeToUtf8Bytes(new Manifest { VaultId = header.Id }), key, vault.Context("manifest", snapshot)));
                 AtomicWrite(System.IO.Path.Combine(root, "current"), Encoding.ASCII.GetBytes(snapshot));
                 return vault;
             }
@@ -163,12 +206,29 @@ public sealed class Vault : IDisposable
         finally { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(wrapping); }
     }
 
-    public static void ValidateSecret(string secret, bool allowPin)
+    public static void ValidateSecret(string secret)
     {
-        bool digits = secret.Length > 0 && secret.All(c => c >= '0' && c <= '9');
-        if (digits ? !allowPin || secret.Length < 8 : secret.Length < 12)
-            throw new ArgumentException(allowPin ? "Use a password of at least 12 characters or a numeric PIN of at least 8 digits." : "Use a password of at least 12 characters, not only numbers.");
+        if (string.IsNullOrWhiteSpace(secret) || secret.EnumerateRunes().Count() < 16 || secret.Length > 1024 || secret.EnumerateRunes().All(Rune.IsNumber))
+            throw new ArgumentException("Use a password or passphrase of 16 to 1024 characters; numeric-only credentials are not accepted. Prefer a generated password or several randomly chosen words.");
     }
+
+    public static string GeneratePassword()
+    {
+        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_";
+        var characters = new char[24];
+        try
+        {
+            for (int i = 0; i < characters.Length; i++) characters[i] = alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
+            return new string(characters);
+        }
+        finally { Array.Clear(characters); }
+    }
+
+    public bool IsLegacy => Header.Version == 1;
+    internal byte[]? Context(string role, string snapshot = "", string objectId = "") => IsLegacy ? null :
+        JsonSerializer.SerializeToUtf8Bytes(new { Domain = "Folderlock/v2", Header.Version, Header.Id, Header.ExistingFolder, Role = role, Snapshot = snapshot, Object = objectId });
+    private static byte[]? WrappingContext(VaultHeader header) => header.Version == 1 ? null :
+        JsonSerializer.SerializeToUtf8Bytes(new { Domain = "Folderlock/v2/key-wrap", header.Version, header.Id, header.ExistingFolder, Kdf = "PBKDF2-HMAC-SHA256", header.Iterations, Salt = Convert.ToBase64String(header.Salt) });
 
     private static byte[] Derive(string password, VaultHeader header) =>
         Rfc2898DeriveBytes.Pbkdf2(password, header.Salt, header.Iterations, HashAlgorithmName.SHA256, 32);
@@ -178,7 +238,7 @@ public sealed class Vault : IDisposable
         byte[] wrapping = Derive(password, Header);
         try
         {
-            byte[] key = Blob.Open(Header.WrappedKey, wrapping);
+            byte[] key = Blob.OpenKey(Header.WrappedKey, wrapping, WrappingContext(Header));
             try { ReadManifest(key); return key; }
             catch { CryptographicOperations.ZeroMemory(key); throw; }
         }
@@ -193,18 +253,23 @@ public sealed class Vault : IDisposable
     }
 
     public Manifest ReadManifest(byte[] key)
+        => ReadManifest(key, Snapshot());
+
+    private Manifest ReadManifest(byte[] key, string snapshot)
     {
         SafeTree(Root);
-        byte[] plain = Blob.Open(ReadBounded(System.IO.Path.Combine(Snapshot(), "manifest"), 32 * 1024 * 1024), key);
+        byte[] plain = Blob.Open(ReadBounded(System.IO.Path.Combine(snapshot, "manifest"), 32 * 1024 * 1024), key, Context("manifest", System.IO.Path.GetFileName(snapshot)));
         try
         {
             Manifest manifest = JsonSerializer.Deserialize<Manifest>(plain) ?? throw new InvalidDataException("Invalid manifest.");
-            if (manifest.VaultId != Header.Id || manifest.Entries.Count > 100000) throw new InvalidDataException("Invalid vault identity or too many files.");
+            if (manifest.VaultId != Header.Id || manifest.Entries == null || manifest.Entries.Count > 100000) throw new InvalidDataException("Invalid vault identity or too many files.");
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in manifest.Entries)
             {
+                if (entry == null) throw new InvalidDataException("Invalid null entry.");
                 ValidateRelative(entry.Path);
-                if (!names.Add(entry.Path) || (!entry.Directory && (!Guid.TryParseExact(entry.Object, "N", out _) || entry.Length < 0)))
+                if (!names.Add(entry.Path.Replace('/', '\\')) || (!entry.Directory && (!Guid.TryParseExact(entry.Object, "N", out _) || entry.Length < 0 ||
+                    entry.Sha256 == null || entry.Sha256.Length != 64 || !entry.Sha256.All(Uri.IsHexDigit))))
                     throw new InvalidDataException("Invalid or duplicate entry.");
             }
             return manifest;
@@ -214,15 +279,15 @@ public sealed class Vault : IDisposable
 
     public void Unlock(byte[] key)
     {
-        var manifest = ReadManifest(key);
+        string snapshot = Snapshot();
+        var manifest = ReadManifest(key, snapshot);
         if (HasWorkspace) { SafeTree(Workspace); return; } // Recover edits left by an interrupted session.
         string openRoot = System.IO.Path.GetDirectoryName(Workspace)!;
         System.IO.Directory.CreateDirectory(openRoot); SafeTree(openRoot);
         string staging = Workspace + ".cleanup-" + Guid.NewGuid().ToString("N");
-        System.IO.Directory.CreateDirectory(staging);
+        SecurityFilesystem.CreatePrivateDirectory(staging);
         try
         {
-            string snapshot = Snapshot();
             foreach (var item in manifest.Entries)
             {
                 string destination = System.IO.Path.Combine(staging, item.Path);
@@ -230,7 +295,7 @@ public sealed class Vault : IDisposable
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(destination)!);
                 using (var input = File.OpenRead(System.IO.Path.Combine(snapshot, item.Object)))
                 using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                    Blob.Decrypt(input, output, key);
+                    Blob.Decrypt(input, output, key, Context("file", System.IO.Path.GetFileName(snapshot), item.Object));
                 using var check = File.OpenRead(destination);
                 if (check.Length != item.Length || Convert.ToHexString(SHA256.HashData(check)) != item.Sha256) throw new CryptographicException("File verification failed.");
             }
@@ -239,15 +304,16 @@ public sealed class Vault : IDisposable
         catch
         {
             // Only remove this operation's staging directory after containment/reparse validation.
-            try { DeleteManaged(staging, openRoot); } catch { /* Reported as a leftover on next inspection. */ }
+            try { SecurityFilesystem.DeleteVerified(staging, openRoot, manifest, entry => VerifyObject(entry, key, snapshot)); } catch { /* Preserve partial/changed plaintext for explicit recovery. */ }
             throw;
         }
     }
 
     public void Lock(byte[] key)
     {
-        ReadManifest(key); // Authenticate before deleting any previously committed plaintext.
-        foreach (string pending in PendingCleanup) DeleteManaged(pending, System.IO.Path.GetDirectoryName(Workspace)!);
+        string previousSnapshot = Snapshot();
+        var previous = ReadManifest(key, previousSnapshot); // Authenticate before deleting any previously committed plaintext.
+        foreach (string pending in PendingCleanup) SecurityFilesystem.DeleteVerified(pending, System.IO.Path.GetDirectoryName(Workspace)!, previous, entry => VerifyObject(entry, key, previousSnapshot));
         if (!HasWorkspace) return;
         SafeTree(Workspace); SafeTree(Root);
         string id = Guid.NewGuid().ToString("N"), folder = System.IO.Path.Combine(Root, id);
@@ -267,9 +333,9 @@ public sealed class Vault : IDisposable
                 item.Length = input.Length; item.Sha256 = Convert.ToHexString(SHA256.HashData(input)); input.Position = 0;
                 string blob = System.IO.Path.Combine(folder, item.Object);
                 using (var output = new FileStream(blob, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                { Blob.Encrypt(input, output, key); output.Flush(true); }
+                { Blob.Encrypt(input, output, key, Context("file", id, item.Object)); output.Flush(true); }
                 using var encrypted = File.OpenRead(blob);
-                using var verify = new HashSink(); Blob.Decrypt(encrypted, verify, key);
+                using var verify = new HashSink(); Blob.Decrypt(encrypted, verify, key, Context("file", id, item.Object));
                 if (verify.Count != item.Length || verify.Finish() != item.Sha256) throw new IOException("Source changed while locking. Close applications using these files and try again.");
             }
             manifest.Entries.Add(item);
@@ -278,7 +344,7 @@ public sealed class Vault : IDisposable
         try
         {
             if (serialized.Length > 30 * 1024 * 1024) throw new IOException("Vault manifest is too large for this version.");
-            AtomicWrite(System.IO.Path.Combine(folder, "manifest"), Blob.Seal(serialized, key));
+            AtomicWrite(System.IO.Path.Combine(folder, "manifest"), Blob.Seal(serialized, key, Context("manifest", id)));
         }
         finally { CryptographicOperations.ZeroMemory(serialized); }
         // Keep the previous encrypted snapshot intact until a complete new snapshot is verified.
@@ -294,8 +360,27 @@ public sealed class Vault : IDisposable
         // Failure must leave the UI unlocked, because plaintext may still exist.
         string cleanup = Workspace + ".cleanup-" + Guid.NewGuid().ToString("N");
         System.IO.Directory.Move(Workspace, cleanup);
-        DeleteManaged(cleanup, System.IO.Path.GetDirectoryName(Workspace)!);
+#if FOLDERLOCK_TESTS
+        CleanupCheckpoint?.Invoke(cleanup);
+#endif
+        SecurityFilesystem.DeleteVerified(cleanup, System.IO.Path.GetDirectoryName(Workspace)!, manifest, entry => VerifyObject(entry, key, folder));
     }
+
+    private IDisposable VerifyObject(Entry entry, byte[] key, string snapshot)
+    {
+        var input = new FileStream(System.IO.Path.Combine(snapshot, entry.Object), FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
+        {
+            using var verify = new HashSink();
+            Blob.Decrypt(input, verify, key, Context("file", System.IO.Path.GetFileName(snapshot), entry.Object));
+            if (verify.Count != entry.Length || verify.Finish() != entry.Sha256) throw new CryptographicException("Encrypted recovery copy failed verification.");
+            return input;
+        }
+        catch { input.Dispose(); throw; }
+    }
+#if FOLDERLOCK_TESTS
+    internal Action<string>? CleanupCheckpoint { get; set; }
+#endif
 
     public static IEnumerable<string> Walk(string root)
     {
