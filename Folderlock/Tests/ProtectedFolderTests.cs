@@ -156,7 +156,8 @@ public static class ProtectedFolderTests
             try { Reject(() => ProtectedFolder.Prepare(invalid, "valid test passphrase for files"), "read-only file rejected before conversion"); }
             finally { File.SetAttributes(file, FileAttributes.Normal); }
             File.WriteAllText(file + ":extra", "alternate stream");
-            Reject(() => ProtectedFolder.Prepare(invalid, "valid test passphrase for files"), "alternate data streams rejected before conversion");
+            ProtectedFolder.ValidateSource(invalid);
+            Check(!Directory.Exists(invalid + ".folderlock"), "alternate data streams pass preflight without creating a vault");
             Check(File.ReadAllText(file + ":extra") == "alternate stream", "alternate data stream preserved");
             Reject(() => ProtectedFolder.ValidateLocation(Path.GetPathRoot(parent)!), "drive root rejected");
             Reject(() => ProtectedFolder.ValidateLocation(Environment.GetFolderPath(Environment.SpecialFolder.Windows)), "Windows folder rejected");

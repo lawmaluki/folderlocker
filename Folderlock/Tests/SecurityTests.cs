@@ -116,7 +116,7 @@ public static class SecurityTests
     private static void HeaderIntegrity(string root)
     {
         string path = Path.Combine(root, "header.folderlock");
-        using (var created = Vault.Create(path, Password, existingFolder: true)) Check(created.Header.Version == 2, "new vault uses version 2");
+        using (var created = Vault.Create(path, Password, existingFolder: true)) Check(created.Header.Version == 3, "new vault uses version 3");
         string headerPath = Path.Combine(path, "vault.json"); byte[] good = File.ReadAllBytes(headerPath);
         foreach (string field in new[] { "mode", "id", "iterations", "salt" })
         {
@@ -296,7 +296,7 @@ public static class SecurityTests
                 Check(!Directory.Exists(workspace), "legacy session can relock safely before migration");
                 using var fresh = Vault.Create(Path.Combine(root, "fresh-" + existingFolder + ".folderlock"), Password);
                 byte[] freshKey = fresh.PasswordKey(Password);
-                try { Check(!freshKey.SequenceEqual(recovered) && fresh.Header.Version == 2, "fresh protection generates a new independent data key"); }
+                try { Check(!freshKey.SequenceEqual(recovered) && fresh.Header.Version == 3, "fresh protection generates a new independent data key"); }
                 finally { CryptographicOperations.ZeroMemory(freshKey); }
             }
             finally { CryptographicOperations.ZeroMemory(recovered); }

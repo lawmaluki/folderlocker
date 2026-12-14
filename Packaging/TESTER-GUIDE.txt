@@ -1,0 +1,53 @@
+FOLDERLOCK TEST PREVIEW
+Version: 0.2.0-preview.1
+
+INSTALL
+Run Folderlock-Setup-0.2.0-preview.1-win-x64.exe on Windows 11 22H2 or newer.
+This package contains the required .NET runtime; no SDK or separate runtime install
+is needed. Installation is per Windows user. Explorer integration is optional.
+
+The publisher has not signed this preview. Check its supplied SHA-256 checksum.
+If Windows or your organization blocks the installer, stop and report the message;
+do not disable protection. This file has not been tested on a clean friend's PC yet.
+
+FIRST TEST - USE DISPOSABLE FILES
+1. Make a new ordinary local folder containing copies of a few unimportant files.
+   Keep an independent copy outside that folder. Close any editors using the files.
+2. Open Folderlock from Start, or right-click the folder > Show more options >
+   Open / protect with Folderlock if the Explorer option was installed.
+3. Choose Lock existing folder. Use a unique password/passphrase of 16+ characters,
+   containing more than numbers. Record it somewhere safe; it cannot be reset.
+4. Confirm protection and wait for a verified lock. The accessible original folder
+   should disappear and its encrypted .folderlock sibling should remain.
+5. Try a wrong password: it must not restore files. Then use the correct password
+   and check the restored files. The new padlock shortcut opens the matching vault.
+6. Edit a sample, close the editor, lock again, unlock and verify the edit survived.
+   New vaults also preserve named file streams such as Windows download markers.
+7. Try Remove protection. Confirm it leaves ordinary files accessible after closing
+   the app, while retaining the final encrypted backup. For separate vaults choose
+   a new output folder. Existing output folders are never overwritten.
+
+WHAT TO KEEP
+Keep the complete .folderlock directory, your password, all recovery copies and
+your independent backup. The padlock icon is only a shortcut, not proof of a lock.
+Imported originals stay accessible. Files are plaintext while open. Directory
+streams and several special/system/cloud-backed file types remain unsupported.
+
+UPDATE / UNINSTALL
+Close Folderlock normally first. Rerun a newer installer to update. Uninstall using
+Windows Settings > Apps > Installed apps > Folderlock. Vaults, working/recovery
+data and user-created padlock shortcuts are retained. Reinstall to access them.
+Uninstall does not automatically unlock folders or erase encrypted snapshots.
+
+REPORT A PROBLEM
+Send the app version above, Windows version/CPU architecture, the exact steps,
+expected result and actual result. Include the exact error text or a screenshot
+with private paths/details hidden. Say whether the original folder, vault and any
+recovery copy still exist. Never send your password, keys or personal vault files.
+Diagnostic logs may contain local paths; review/redact them before sharing:
+%LOCALAPPDATA%\Folderlock\Diagnostics\errors.log
+
+TEST STATUS
+The source passed 285 executable checks before packaging. Installer validation is
+recorded in the accompanying BUILD-MANIFEST.json / INSTALLER-VERIFICATION.txt.
+This is a prototype, not a security audit or a guarantee against same-account malware.

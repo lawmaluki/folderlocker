@@ -1,5 +1,135 @@
 # Try existing-folder protection
 
+## Shareable installer preview — 14 December 2026
+
+Version `0.2.0-preview.1` is packaged for Windows 11 build 22621+ with x64 execution
+support. The self-contained payload includes .NET 10.0.16 and runtime license
+notices. Inno Setup 6.7.4 compiled the unsigned installer. Build and test scripts
+are described in [Packaging/README.md](../Packaging/README.md).
+
+The quiet startup check successfully initialized the bundled runtime and desktop
+controls with external runtime paths disabled. A real running Folderlock process
+blocked installation with exit code 7 and no executable installed. Package version,
+277 payload hashes, an installer checksum, a testing guide and a shareable ZIP
+were generated under the ignored `artifacts/installer/dist` directory.
+
+Fresh install/update/uninstall lifecycle tests remain pending because Folderlock
+is currently open. Clean-PC, interactive rendering and ARM64 tests also remain
+outstanding. `INSTALLER-VERIFICATION.txt` in the share bundle records these exact
+limits. Installer creation does not imply code signing or a security audit.
+
+## Remove protection — 14 December 2026
+
+The complete suite passed **285 checks** in one run: 62 core, 44 existing-folder,
+63 security, 39 Explorer, 47 stream, and 30 removal checks. The Release desktop
+build passed with zero warnings/errors. Normal locking now shares its verified
+snapshot writer with removal, and all existing locking/stream regressions passed.
+
+Removal checks cover wrong keys, occupied original paths, restoration from locked
+state, stream/empty-directory preservation, files remaining after vault/session
+disposal, refusal to silently relock the released original, latest edits and
+additions in the retained backup, separate-location backup recovery, busy files,
+failed backup commits with unchanged previous pointers, successful retry,
+unresolved recovery rejection, separate-vault export, destination conflicts,
+workspace cleanup, retained backup readability and corrupt restore failure.
+
+```powershell
+dotnet run --project Folderlock/Tests/Folderlock.Tests.csproj -c Release -- --removal-tests
+```
+
+The updated per-user app was installed after testing. Its published assembly and
+assets were checked against installed file hashes. The desktop automation helper
+still failed to start (error 2); visual layout, scaling, cancel/confirm clicks and
+keyboard interaction require the manual checks in
+[REMOVE_PROTECTION.md](REMOVE_PROTECTION.md). No user folder was released by the
+tests or installation. The earlier checkpoints below retain their historical counts.
+
+## Version-3 stream preservation — 14 December 2026
+
+The complete executable suite passed in one run: **255 checks** (62 core,
+44 existing-folder, 63 security, 39 Explorer, 47 alternate-stream checks).
+The Release desktop build passed with zero warnings/errors.
+
+New vaults use version 3. The stream suite verifies byte-for-byte restoration of
+`Zone.Identifier`, empty streams, Unicode stream names and multi-chunk binary
+streams, import preservation, stream edits across relocking, and rejection of
+directory streams. Failure tests cover busy streams, late additions, removals and
+changes, corrupted stream objects before cleanup, corruption during restoration,
+and preservation on retry. Authenticated-manifest tests reject unsafe names,
+duplicate stream records and file-to-stream object substitution. A version-3 to
+version-2 header downgrade fails authentication; an independently constructed
+version-2 fixture remains readable and can relock ordinary files while rejecting
+unsupported streams without silently upgrading.
+
+The earlier download-marker rejection checks below describe the previous format.
+Three obsolete rejection assertions were replaced by stream-aware preflight
+assertions, reducing the Explorer suite from 42 to 39 checks. New stream coverage
+is in `Tests/StreamTests.cs`; it runs automatically with the full suite or alone:
+
+```powershell
+dotnet run --project Folderlock/Tests/Folderlock.Tests.csproj -c Release -- --stream-tests
+```
+
+See [STREAMS.md](STREAMS.md) for the manual downloaded-file test. These executable
+results do not certify desktop rendering or protect against every concurrent
+stream-creation race. No real user folder was encrypted by these tests.
+
+## Explorer integration validation — 14 December 2026
+
+Download-marker preflight: all 42 focused checks pass, including six checks for
+identifying a `Zone.Identifier` stream, explaining that it is not a password error,
+preserving both file bytes and stream bytes, and rejecting preparation without
+creating an incomplete sibling. The main workflow now runs full source validation
+before asking for a password and repeats validation during preparation. The
+Release application builds with zero warnings/errors. This improves validation
+timing and guidance; alternate-stream preservation remains unsupported.
+
+The missing-`vault.json` regression now has nine additional checks: a lease-only
+sibling, missing header/current markers, preservation routing, and an actual
+replacement lock/unlock that preserves the incomplete sibling. All 36 focused
+Explorer checks pass. The desktop Release build has zero warnings/errors.
+To reproduce manually, create a disposable original containing a known file and
+an adjacent `.folderlock` directory containing only `.lease`. Right-click the
+original: the app should offer separate protection after explicit preservation
+confirmation. Cancel first and confirm both directories are unchanged, then retry,
+confirm, unlock the new shortcut and verify the known file. Opening the incomplete
+directory directly must show recovery guidance rather than start protection.
+
+- The Release application and test project build with zero warnings/errors.
+- All 169 existing protection checks passed. The focused Explorer suite then
+  passed all 27 checks after fixing malformed-frame handling and Unicode shortcut
+  persistence: 196 passing checks across those runs.
+- Integration coverage includes a real second-process request, bounded malformed
+  messages, incomplete-message timeout, rejection responses, Unicode/special-character
+  paths, shortcut target/arguments, repeated creation and preservation of unrelated files.
+- The per-user installer ran successfully. Installed executable, assembly, icon
+  and runtime configuration hashes matched publish output. Menu removal retained
+  the application; reinstall restored the expected registration.
+- Desktop automation still could not start its helper (error 2). Actual Explorer
+  menu clicks, compact-dialog rendering and keyboard interaction remain manual checks.
+
+To run only the new integration checks:
+
+```powershell
+dotnet run --project Folderlock/Tests/Folderlock.Tests.csproj -c Release -- --explorer-tests
+```
+
+Manual workflow, using disposable data:
+
+1. Follow [EXPLORER.md](EXPLORER.md) to install the menu and close older builds.
+2. Cancel protection from Explorer; confirm the source folder remains intact.
+3. Protect it, confirm the original disappears, and inspect the padlock shortcut.
+4. Open the shortcut and enter an incorrect password; no original should be restored.
+5. Unlock correctly; Explorer should open the restored folder with matching content.
+6. Edit a file, close its editor, and choose **Lock again**. Reopen and verify the edit.
+7. While the compact dialog is open, try a second Explorer request. It must not
+   replace the session or trigger a background lock/unlock. After returning to the
+   dashboard, repeat and confirm that the same app handles the request.
+8. Hold a test file open without sharing, then try locking. Confirm the failure
+   keeps recovery data and provides the full error in the dashboard.
+9. Remove the menu with the removal launcher. Confirm the shortcut still opens
+   Folderlock, then reinstall. Do not remove or rename the encrypted metadata.
+
 ## Validation — 13 December 2026
 
 - Release desktop build: passed with zero warnings and errors.

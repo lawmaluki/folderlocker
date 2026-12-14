@@ -1,0 +1,18 @@
+Folderlock - preview for testing
+
+This is a development build, not independently security-audited production software.
+Use disposable files and keep an independent backup before testing folder protection.
+
+Files are encrypted while locked. Opened files are ordinary plaintext readable by
+programs running as your Windows account. A forgotten vault password cannot be reset.
+
+This preview creates version-3 vaults. Older builds cannot open those new vaults.
+Keep every file in each .folderlock directory. Removing the application does not
+remove your vaults, restored files or recovery data.
+
+Close Folderlock normally before updating or uninstalling. Complete its lock prompt
+when you have an open folder. Setup does not force-close the app.
+
+The installer is currently unsigned. Verify the SHA-256 checksum supplied alongside
+the installer and obtain it from the person who shared it with you. Do not disable
+Windows security protection to install this preview.

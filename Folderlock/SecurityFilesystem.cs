@@ -84,6 +84,7 @@ internal static class SecurityFilesystem
         {
             using (var pin = PinDirectory(directory))
             {
+                ProtectedFolder.RejectExtraStreams(directory);
                 foreach (string item in Directory.EnumerateFileSystemEntries(directory))
                 {
                     string relative = Path.GetRelativePath(full, item);
@@ -121,13 +122,14 @@ internal static class SecurityFilesystem
         if (!GetFileInformationByHandle(handle, out var info) || info.NumberOfLinks != 1 ||
             (info.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory | FileAttributes.ReadOnly)) != 0)
             throw Preserve(path, "the file is linked, read-only or has changed type");
-        ProtectedFolder.RejectExtraStreams(path);
+        using var streams = AlternateStreams.VerifyAndHold(path, entry.Streams);
         using var input = new FileStream(handle, FileAccess.Read);
         if (input.Length != entry.Length || Convert.ToHexString(SHA256.HashData(input)) != entry.Sha256)
             throw Preserve(path, "its contents differ from the committed encrypted snapshot");
         // Verify and hold the corresponding ciphertext until its plaintext has been
         // marked for deletion. A damaged/missing snapshot must not consume a recovery copy.
         using var encrypted = verifyEncrypted(entry);
+        AlternateStreams.EnsureNames(path, entry.Streams);
         var disposition = new FileDisposition { Delete = true };
         if (!SetFileInformationByHandle(handle, 4, ref disposition, (uint)Marshal.SizeOf<FileDisposition>()))
             throw Preserve(path, "Windows refused verified deletion");

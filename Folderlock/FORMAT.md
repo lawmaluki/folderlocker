@@ -1,7 +1,8 @@
 # Folderlock formats and migration
 
-New vaults use header version 2. Version 1 is retained for explicit legacy recovery
-and relocking; it does not acquire version-2 protections merely by being opened.
+New vaults use header version 3. Version 2 remains supported with its original
+cryptographic contexts and ordinary-file-only behavior. Version 1 is retained for
+explicit legacy recovery and relocking; it does not acquire newer protections merely by being opened.
 Never change the version field to migrate a vault. Create fresh protection with an
 independent random data key and verify a copy of the recovered files.
 
@@ -24,6 +25,11 @@ The wrapped ciphertext itself is excluded to avoid a circular dependency. The
 version, vault identity, mode, algorithm, work factor and salt are all bound to the
 wrapped key. Their modification cannot silently select a different workflow.
 
+Version 3 uses the same property ordering with `Domain` set to
+`Folderlock/v3/key-wrap` and `Version` set to `3`. Changing a version-3 header to
+version 2 cannot authenticate its wrapped key. Builds that only accept versions
+1 and 2 reject version 3 before opening a workspace.
+
 ## Objects
 
 Version-2 file, manifest and folder-binding objects supply this context:
@@ -38,6 +44,23 @@ Folder bindings use empty snapshot/object IDs because they track the open/closed
 folder state across snapshot commits. The decoder constructs the expected context;
 it does not accept an arbitrary context supplied by the encrypted object.
 
+Version 3 uses `Domain: "Folderlock/v3"` and `Version: 3` for all object contexts.
+Its manifest entries additionally carry a `Streams` list for files. Each stream
+entry has `Name`, `Object`, `Length`, and `Sha256`; its ciphertext is stored as a
+separate GUID-named object. Stream contexts use role `stream`, the snapshot GUID,
+and `Object` equal to `fileObjectId + "/" + streamName + "/" + streamObjectId`.
+Stream names cannot contain `/`, `\\` or `:`, so this composition is unambiguous.
+This binds the bytes to the owning file object, exact stream name, stream object,
+snapshot, vault identity and mode. File ciphertext cannot replace stream ciphertext.
+
+Names are unique within a file using an ordinal case-insensitive comparison.
+Object IDs are unique across the manifest. Null entries/lists, unsafe names,
+invalid hashes/lengths, duplicate objects and streams on directories or version-1/2
+entries are rejected. Limits are 128 streams per file, 100,000 streams per vault,
+and the existing 30 MiB manifest write limit. Names are nonempty, at most 255 UTF-16
+code units, and reject control characters plus `: \\ / " < > | ? *` and `.`/`..`.
+These are named `$DATA` streams only; directory streams remain unsupported.
+
 ## Blob framing
 
 Both formats start with a 36-byte header: four ASCII magic bytes (`FLB1` or `FLB2`)
@@ -45,7 +68,7 @@ and 32 random bytes. Contextual decoding requires `FLB2`; legacy decoding requir
 `FLB1`. There is no fallback on an authentication failure or magic mismatch.
 
 For version 1, the AES key is `HMAC-SHA256(master, header)`.
-For version 2, it is `HMAC-SHA256(master, header || expectedContext)`.
+For versions 2 and 3, it is `HMAC-SHA256(master, header || expectedContext)`.
 The fixed header length and canonical expected JSON give unambiguous input. The
 master is the password-derived wrapping key for key wrapping, otherwise the data
 key. This separates object purposes through their derived encryption keys.
@@ -61,6 +84,22 @@ The encrypted manifest maps relative paths to object IDs, lengths and SHA-256
 hashes. Paths reject traversal, rooted paths, alternate streams and unsupported
 Windows names. File restoration verifies both authenticated records and the
 manifest's length/hash before publishing the working directory.
+
+Version 3 retains `FLB2` record framing with the version-3 contexts above. A
+stream is accessed as `filePath:streamName:$DATA`, never by treating a manifest
+file path as an arbitrary stream path. Stream bytes are encrypted and hashed with
+bounded buffers, including empty and multi-chunk streams. Restoration creates all
+streams in private staging and verifies names, lengths and hashes before
+publishing that workspace. The original download marker is restored unchanged.
+
+Verified cleanup opens each named stream against writers and holds it while
+checking its hash and corresponding encrypted object. Unexpected, missing or
+changed streams and missing/corrupt encrypted stream objects stop cleanup.
+Stream handles are released only after deletion of the base file has been marked.
+Stream-name enumeration is repeated before marking deletion. As with the rest of
+the cleanup protocol, this is not an atomic filesystem snapshot: an adversary
+creating a new stream between the last enumeration and deletion remains a residual
+race; concurrent modification is unsupported.
 
 ## Transaction and recovery limits
 

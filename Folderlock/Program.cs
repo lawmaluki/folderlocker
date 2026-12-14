@@ -12,23 +12,41 @@ namespace Folderlock;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetColorMode(SystemColorMode.System);
+        if (args.Length == 1 && args[0] == "--installation-check")
+        {
+            // Exercise the bundled runtime and desktop controls without showing a
+            // window, acquiring a vault, cleaning caches, or touching user data.
+            using var check = new MainWindow();
+            _ = check.Handle;
+            return;
+        }
+        // Setup and Uninstall check this mutex so updates never terminate an open session.
+        using var installerGuard = new System.Threading.Mutex(false, @"Local\Folderlock.InstallerGuard");
+        LaunchRequest request;
+        try { request = LaunchRequest.Parse(args); }
+        catch (ArgumentException error) { MessageBox.Show(error.Message, "Folderlock request", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
         using var instance = AppInstance.TryAcquire();
         if (instance == null)
         {
-            MessageBox.Show("Folderlock is already running in this Windows session.", "Folderlock already open", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (!InstanceRequests.Send(request).GetAwaiter().GetResult())
+                MessageBox.Show("Folderlock could not accept this request. Finish the current dialog or operation and retry. If an older build is running, close it normally and start this version.", "Folderlock already open", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         bool anotherInstance = false;
         foreach (Process process in Process.GetProcessesByName("Folderlock"))
         {
             using (process)
-                if (process.Id != Environment.ProcessId) anotherInstance = true;
+                if (process.Id != Environment.ProcessId)
+                {
+                    try { if (!string.Equals(process.MainModule?.FileName, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) anotherInstance = true; }
+                    catch { anotherInstance = true; }
+                }
         }
         if (anotherInstance)
         {
@@ -48,7 +66,7 @@ internal static class Program
             MessageBox.Show(
                 "Windows Hello key caches from an older Folderlock version were removed because other programs running as your Windows user could bypass its prompt.\n\nUse your vault password. Removing these files cannot revoke copies made earlier or guarantee secure erasure. If an old vault used Hello, create a fresh vault with a new password, verify it, and retire the old vault and its backups.",
                 "Legacy Windows Hello keys removed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        Application.Run(new MainWindow());
+        Application.Run(new MainWindow(request));
     }
 }
 
@@ -56,23 +74,28 @@ public sealed partial class MainWindow : Form
 {
     private Vault? vault;
     private ProtectedFolder? protectedFolder;
-    private string OpenPath => protectedFolder?.FolderPath ?? vault!.Workspace;
+    private string OpenPath => protectedFolder?.FolderPath ?? vault?.Workspace ?? releasedPath!;
+    private string? releasedPath, retainedVaultPath;
     private bool HasOpenFiles => vault != null && Directory.Exists(OpenPath);
     private byte[]? key;
     private bool busy, closing;
     private bool lockVerified;
     private string? lastError;
     private string operation = "";
-    public MainWindow()
+    public MainWindow() : this(new LaunchRequest("show", null)) { }
+    internal MainWindow(LaunchRequest initialRequest)
     {
         InitializeDesign();
         FormClosing += OnClosing;
         Shown += async (_, _) =>
         {
+            try { requestServer = new InstanceRequests(TryPostRequest); }
+            catch (Exception error) { MessageBox.Show(this, "Explorer request forwarding could not start.\n\n" + error.Message, "Folderlock integration"); }
             await RefreshState();
             string root = Path.Combine(Vault.LocalRoot, "Open");
             if (Directory.Exists(root) && Directory.GetDirectories(root).Length > 0)
                 MessageBox.Show(this, "An earlier session left accessible files on this computer. Open the matching vault and unlock it to recover your work, then lock it.\n\nLocation: " + root, "Recovery needed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (initialRequest.Action != "show") await HandleRequest(initialRequest);
         };
     }
 
@@ -98,7 +121,7 @@ public sealed partial class MainWindow : Form
                 File.AppendAllText(Path.Combine(log, "errors.log"), DateTimeOffset.Now.ToString("O") + " " + actionName + "\n" + ex + "\n\n");
             }
             catch { /* Logging must not replace the operation's error. */ }
-            MessageBox.Show(this, lastError + "\n\nThis action did not finish. Files may still be accessible. The error will remain in the main window.", "Folderlock — action failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(Form.ActiveForm ?? this, lastError + "\n\nThis action did not finish. Files may still be accessible. The error will remain in the main window.", "Folderlock — action failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally { UseWaitCursor = false; busy = false; await RefreshState(); }
     }
@@ -113,8 +136,9 @@ public sealed partial class MainWindow : Form
         unlock.Enabled = loaded && !busy && (!unlocked || (protectedFolder != null && !HasOpenFiles));
         unlock.Text = unlocked ? "Recover files" : "Unlock";
         unlock.Glyph = unlocked ? AppGlyph.Refresh : AppGlyph.Unlock;
-        open.Enabled = loaded && unlocked && HasOpenFiles && !busy;
-        add.Enabled = open.Enabled && protectedFolder == null;
+        open.Enabled = !busy && (loaded && unlocked && HasOpenFiles || !loaded && releasedPath != null && Directory.Exists(releasedPath));
+        add.Enabled = loaded && open.Enabled && protectedFolder == null;
+        removeProtection.Enabled = loaded && !busy;
         lockButton.Enabled = loaded && unlocked && !busy;
         lockButton.Text = vault != null && protectedFolder == null ? "Lock vault" : "Lock folder";
         status.Text = busy ? "Working…" : unlocked ? "Vault open" : leftovers ? "Recovery needed • files accessible" : loaded ? "Vault locked" : "Your files. Your space.";
@@ -126,6 +150,14 @@ public sealed partial class MainWindow : Form
             : "Unlock with your vault password.\n\nThis is a development build. Keep backups and use test files first. A forgotten password cannot be reset to recover encrypted data.");
         if (!loaded)
             notice.Text = "A PRIVATE SPACE FOR YOUR FILES\n\nYour files are encrypted while locked. When opened, they are ordinary plaintext accessible to programs running as your Windows user. Lock existing folder protects a folder in place; Create vault makes a separate encrypted space.\n\nUse test files and keep an independent backup. A forgotten password cannot be reset.";
+        if (!loaded && releasedPath != null)
+        {
+            status.Text = busy ? "Working…" : "Protection removed / files accessible";
+            status.AccentColor = Design.Amber;
+            detail.Text = releasedPath;
+            notice.Text = "PROTECTION REMOVED\n\nThis is now an ordinary folder. Closing Folderlock will leave it accessible. The app has ended its managed session."
+                + "\n\nFinal encrypted backup: " + retainedVaultPath + ". Keep the entire vault. Future edits to the ordinary folder are not added to this backup.";
+        }
         if (protectedFolder != null)
         {
             status.Text = busy ? operation + "…" : unlocked ? "Folder open / files accessible" : leftovers ? "Recovery needed / files accessible" : lockVerified ? "Folder locked / verified" : "Folder selected / unlock to inspect";
@@ -145,12 +177,14 @@ public sealed partial class MainWindow : Form
         if (loaded && vault!.IsLegacy)
         {
             detail.Text = "LEGACY FORMAT — " + detail.Text;
-            notice.Text += "\nLegacy vault: create fresh version-2 protection to receive the authenticated metadata format and a new data key.";
+            notice.Text += "\nLegacy vault: create fresh version-3 protection to receive current metadata and stream support with a new data key.";
         }
+        else if (loaded && !vault!.SupportsStreams)
+            notice.Text += "\nThis version-2 vault supports ordinary files only. Create fresh version-3 protection to preserve download markers and other file streams. Existing vaults are not upgraded in place.";
         protectionCard.StateGlyph = busy ? AppGlyph.Refresh : lastError != null ? AppGlyph.Warning
-            : !loaded ? AppGlyph.Shield : unlocked || leftovers ? AppGlyph.Unlock : AppGlyph.Lock;
+            : !loaded ? releasedPath != null ? AppGlyph.Unlock : AppGlyph.Shield : unlocked || leftovers ? AppGlyph.Unlock : AppGlyph.Lock;
         protectionCard.StateColor = busy ? Design.Blue : lastError != null ? Design.Error
-            : unlocked || leftovers ? Design.Amber : lockVerified ? Design.Success : Design.Blue;
+            : unlocked || leftovers || !loaded && releasedPath != null ? Design.Amber : lockVerified ? Design.Success : Design.Blue;
         protectionCard.Invalidate();
         await Task.CompletedTask;
     }
@@ -165,9 +199,20 @@ public sealed partial class MainWindow : Form
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
             selectedPath = dialog.SelectedPath;
         }
+        await ProtectSelectedFolder(selectedPath);
+    }
+    private async Task ProtectSelectedFolder(string selectedPath, bool incompleteSibling = false)
+    {
+        // Surface unsupported/busy files before the user chooses a password. Prepare
+        // repeats this check immediately before creating anything to catch later edits.
+        await Task.Run(() => ProtectedFolder.ValidateSource(selectedPath));
         bool preserveExisting = Directory.Exists(selectedPath + ".folderlock") || File.Exists(selectedPath + ".folderlock");
         if (preserveExisting && MessageBox.Show(this,
-            "An encrypted sibling already exists.\n\nCreate new protection for the accessible original folder?\n\nThe existing .folderlock will be preserved. A new encrypted sibling with a unique name will use the credential you choose next. Old encrypted contents are not repaired or merged. Continue only if the original folder contains the files you want to protect.",
+            (incompleteSibling
+                ? "The existing encrypted sibling is incomplete: vault.json or current is missing. It cannot be opened as a complete vault.\n\n"
+                : "An encrypted sibling already exists.\n\n")
+            + "Create new protection for this accessible original folder?\n\n" + selectedPath
+            + "\n\nThe existing .folderlock will be preserved. A new encrypted sibling with a unique name will use the password you choose next. Old encrypted contents are not repaired or merged. Continue only after checking that the original folder contains the files you need and keeping an independent backup.",
             "Preserve existing vault", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         using var credentials = new PasswordDialog(existingFolder: true);
         if (credentials.ShowDialog(this) != DialogResult.OK) return;
@@ -188,6 +233,7 @@ public sealed partial class MainWindow : Form
         vault?.Dispose(); vault = prepared.Vault; protectedFolder = prepared;
         key = candidate; lockVerified = false;
         await LockVault();
+        OfferShortcut();
         MessageBox.Show(this, "Folder locked. To restore it, enter your password and choose Unlock.\n\nEncrypted folder:\n" + vault.Root, "Folder locked");
     }
     private async Task CreateVault()
@@ -201,24 +247,34 @@ public sealed partial class MainWindow : Form
         try { newVault = await Task.Run(() => Vault.Create(destination, secret)); }
         finally { secret = string.Empty; }
         vault?.Dispose(); vault = newVault; protectedFolder = null; lockVerified = false; lastError = null;
+        OfferShortcut();
     }
     private Task SelectVault()
     {
         using var dialog = new FolderBrowserDialog { Description = "Select your .folderlock vault folder", UseDescriptionForTitle = true };
         if (dialog.ShowDialog(this) == DialogResult.OK)
-        {
-            if (vault != null && Path.GetFullPath(dialog.SelectedPath).Equals(vault.Root, StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
-            var selected = Vault.Load(dialog.SelectedPath);
+            LoadSelectedVault(dialog.SelectedPath);
+        password.Clear(); return Task.CompletedTask;
+    }
+    private bool LoadSelectedVault(string path)
+    {
+            if (!ExplorerSelection.HasOpeningMetadata(path)) throw new IOException(ExplorerSelection.MissingMetadataMessage(path));
+            if (vault != null && Path.GetFullPath(path).Equals(vault.Root, StringComparison.OrdinalIgnoreCase)) return true;
+            var selected = Vault.Load(path);
+            if (selected.Header.ExistingFolder && !File.Exists(Path.Combine(selected.Root, "folder.binding")))
+            {
+                selected.Dispose();
+                throw new IOException("This existing-folder vault is missing folder.binding. Keep the entire encrypted directory and recovery files. If the original folder is accessible, choose Lock existing folder on it to create separate protection while preserving this vault. Otherwise restore a complete vault backup.");
+            }
             if (selected.IsLegacy && MessageBox.Show(this,
                 "This vault uses the legacy format. It remains available for recovery, but its metadata is not protected by the new version-2 context checks.\n\nRecover and verify your files, then protect them in a fresh vault with a new password and data key. Existing vaults are not upgraded in place. Old copies and previously leaked keys cannot be revoked.\n\nOpen this legacy vault?",
                 "Legacy vault — migration recommended", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK)
-            { selected.Dispose(); return Task.CompletedTask; }
+            { selected.Dispose(); return false; }
             vault?.Dispose(); vault = selected;
             protectedFolder = selected.Header.ExistingFolder ? new ProtectedFolder(selected) : null;
             lockVerified = false;
             lastError = null;
-        }
-        password.Clear(); return Task.CompletedTask;
+            password.Clear(); return true;
     }
     private async Task UnlockPassword()
     {
@@ -251,13 +307,14 @@ public sealed partial class MainWindow : Form
         if (Directory.Exists(destination) || File.Exists(destination)) throw new IOException("A folder with that name is already in your vault.");
         await Task.Run(() =>
         {
-            Vault.SafeTree(source); Vault.SafeTree(workspace); Directory.CreateDirectory(destination);
+            Vault.SafeTree(source); Vault.SafeTree(workspace); AlternateStreams.ValidateSource(source, vault.SupportsStreams); Directory.CreateDirectory(destination);
             foreach (string item in Vault.Walk(source))
             {
                 string relative = Path.GetRelativePath(source, item); Vault.ValidateRelative(relative);
                 string target = Path.Combine(destination, relative);
+                AlternateStreams.ValidateSource(item, vault.SupportsStreams);
                 if (Directory.Exists(item)) Directory.CreateDirectory(target);
-                else { Directory.CreateDirectory(Path.GetDirectoryName(target)!); File.Copy(item, target, false); }
+                else { Directory.CreateDirectory(Path.GetDirectoryName(target)!); AlternateStreams.CopyFile(item, target, vault.SupportsStreams); }
             }
         });
         MessageBox.Show(this, "Copied into the opened vault. Click Lock vault to encrypt your changes.\n\nThe original folder remains accessible at:\n" + source, "Folder imported");

@@ -142,6 +142,14 @@ public sealed class Entry
     public string Sha256 { get; set; } = "";
     public long Length { get; set; }
     public bool Directory { get; set; }
+    public List<NamedStreamEntry> Streams { get; set; } = new();
+}
+public sealed class NamedStreamEntry
+{
+    public string Name { get; set; } = "";
+    public string Object { get; set; } = "";
+    public string Sha256 { get; set; } = "";
+    public long Length { get; set; }
 }
 public sealed class Manifest
 {
@@ -167,7 +175,7 @@ public sealed class Vault : IDisposable
         Root = System.IO.Path.GetFullPath(root);
         SafeTree(Root);
         Header = JsonSerializer.Deserialize<VaultHeader>(ReadBounded(System.IO.Path.Combine(Root, HeaderName), 16384)) ?? throw new InvalidDataException("Invalid vault header.");
-        if (Header.Version is not (1 or 2) || !Guid.TryParseExact(Header.Id, "N", out _) || Header.Salt == null || Header.Salt.Length != 32 ||
+        if (Header.Version is not (1 or 2 or 3) || !Guid.TryParseExact(Header.Id, "N", out _) || Header.Salt == null || Header.Salt.Length != 32 ||
             Header.Iterations is not (VaultHeader.CurrentIterations or VaultHeader.LegacyIterations) || Header.WrappedKey == null || Header.WrappedKey.Length > 1024)
             throw new InvalidDataException("Unsupported vault header.");
         lease = new FileStream(System.IO.Path.Combine(Root, ".lease"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
@@ -186,7 +194,7 @@ public sealed class Vault : IDisposable
         ValidateSecret(password);
         if (System.IO.Directory.Exists(root) || File.Exists(root)) throw new IOException("Choose a new vault name.");
         SecurityFilesystem.CreatePrivateDirectory(root);
-        var header = new VaultHeader { Version = 2, ExistingFolder = existingFolder }; byte[] key = RandomNumberGenerator.GetBytes(32);
+        var header = new VaultHeader { Version = 3, ExistingFolder = existingFolder }; byte[] key = RandomNumberGenerator.GetBytes(32);
         byte[] wrapping = Derive(password, header);
         try
         {
@@ -225,10 +233,11 @@ public sealed class Vault : IDisposable
     }
 
     public bool IsLegacy => Header.Version == 1;
+    public bool SupportsStreams => Header.Version >= 3;
     internal byte[]? Context(string role, string snapshot = "", string objectId = "") => IsLegacy ? null :
-        JsonSerializer.SerializeToUtf8Bytes(new { Domain = "Folderlock/v2", Header.Version, Header.Id, Header.ExistingFolder, Role = role, Snapshot = snapshot, Object = objectId });
+        JsonSerializer.SerializeToUtf8Bytes(new { Domain = Header.Version >= 3 ? "Folderlock/v3" : "Folderlock/v2", Header.Version, Header.Id, Header.ExistingFolder, Role = role, Snapshot = snapshot, Object = objectId });
     private static byte[]? WrappingContext(VaultHeader header) => header.Version == 1 ? null :
-        JsonSerializer.SerializeToUtf8Bytes(new { Domain = "Folderlock/v2/key-wrap", header.Version, header.Id, header.ExistingFolder, Kdf = "PBKDF2-HMAC-SHA256", header.Iterations, Salt = Convert.ToBase64String(header.Salt) });
+        JsonSerializer.SerializeToUtf8Bytes(new { Domain = header.Version >= 3 ? "Folderlock/v3/key-wrap" : "Folderlock/v2/key-wrap", header.Version, header.Id, header.ExistingFolder, Kdf = "PBKDF2-HMAC-SHA256", header.Iterations, Salt = Convert.ToBase64String(header.Salt) });
 
     private static byte[] Derive(string password, VaultHeader header) =>
         Rfc2898DeriveBytes.Pbkdf2(password, header.Salt, header.Iterations, HashAlgorithmName.SHA256, 32);
@@ -264,6 +273,8 @@ public sealed class Vault : IDisposable
             Manifest manifest = JsonSerializer.Deserialize<Manifest>(plain) ?? throw new InvalidDataException("Invalid manifest.");
             if (manifest.VaultId != Header.Id || manifest.Entries == null || manifest.Entries.Count > 100000) throw new InvalidDataException("Invalid vault identity or too many files.");
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var objects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int streamCount = 0;
             foreach (var entry in manifest.Entries)
             {
                 if (entry == null) throw new InvalidDataException("Invalid null entry.");
@@ -271,6 +282,18 @@ public sealed class Vault : IDisposable
                 if (!names.Add(entry.Path.Replace('/', '\\')) || (!entry.Directory && (!Guid.TryParseExact(entry.Object, "N", out _) || entry.Length < 0 ||
                     entry.Sha256 == null || entry.Sha256.Length != 64 || !entry.Sha256.All(Uri.IsHexDigit))))
                     throw new InvalidDataException("Invalid or duplicate entry.");
+                if (entry.Streams == null || entry.Streams.Count > AlternateStreams.MaximumPerFile
+                    || ((entry.Directory || !SupportsStreams) && entry.Streams.Count != 0)) throw new InvalidDataException("Unsupported alternate stream manifest.");
+                if (!entry.Directory && !objects.Add(entry.Object)) throw new InvalidDataException("Duplicate file object.");
+                var streamNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var stream in entry.Streams)
+                {
+                    if (stream == null) throw new InvalidDataException("Null stream entry.");
+                    AlternateStreams.ValidateName(stream.Name);
+                    if (++streamCount > 100000 || !streamNames.Add(stream.Name) || !Guid.TryParseExact(stream.Object, "N", out _)
+                        || !objects.Add(stream.Object) || stream.Length < 0 || stream.Sha256 == null || stream.Sha256.Length != 64
+                        || !stream.Sha256.All(Uri.IsHexDigit)) throw new InvalidDataException("Invalid or duplicate stream entry.");
+                }
             }
             return manifest;
         }
@@ -296,8 +319,18 @@ public sealed class Vault : IDisposable
                 using (var input = File.OpenRead(System.IO.Path.Combine(snapshot, item.Object)))
                 using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     Blob.Decrypt(input, output, key, Context("file", System.IO.Path.GetFileName(snapshot), item.Object));
-                using var check = File.OpenRead(destination);
-                if (check.Length != item.Length || Convert.ToHexString(SHA256.HashData(check)) != item.Sha256) throw new CryptographicException("File verification failed.");
+                using (var check = File.OpenRead(destination))
+                    if (check.Length != item.Length || Convert.ToHexString(SHA256.HashData(check)) != item.Sha256) throw new CryptographicException("File verification failed.");
+                foreach (var stream in item.Streams)
+                {
+                    using (var input = File.OpenRead(System.IO.Path.Combine(snapshot, stream.Object)))
+                    using (var output = new FileStream(destination + ":" + stream.Name + ":$DATA", FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    {
+                        Blob.Decrypt(input, output, key, StreamContext(item, stream, System.IO.Path.GetFileName(snapshot)));
+                        output.Flush(true);
+                    }
+                }
+                using var streams = AlternateStreams.VerifyAndHold(destination, item.Streams);
             }
             System.IO.Directory.Move(staging, Workspace);
         }
@@ -315,17 +348,36 @@ public sealed class Vault : IDisposable
         var previous = ReadManifest(key, previousSnapshot); // Authenticate before deleting any previously committed plaintext.
         foreach (string pending in PendingCleanup) SecurityFilesystem.DeleteVerified(pending, System.IO.Path.GetDirectoryName(Workspace)!, previous, entry => VerifyObject(entry, key, previousSnapshot));
         if (!HasWorkspace) return;
-        SafeTree(Workspace); SafeTree(Root);
+        string folder = SaveOpenSnapshot(Workspace, key);
+        var manifest = ReadManifest(key, folder);
+        // Failure must leave the UI unlocked, because plaintext may still exist.
+        string cleanup = Workspace + ".cleanup-" + Guid.NewGuid().ToString("N");
+        System.IO.Directory.Move(Workspace, cleanup);
+#if FOLDERLOCK_TESTS
+        CleanupCheckpoint?.Invoke(cleanup);
+#endif
+        SecurityFilesystem.DeleteVerified(cleanup, System.IO.Path.GetDirectoryName(Workspace)!, manifest, entry => VerifyObject(entry, key, folder));
+    }
+
+    // Commit a verified backup without consuming the open files. Used by both
+    // ordinary locking and removal of protection, so their verification stays identical.
+    internal string SaveOpenSnapshot(string source, byte[] key)
+    {
+        ReadManifest(key);
+        SafeTree(source); SafeTree(Root);
+        ProtectedFolder.RejectExtraStreams(source); // Directory streams are not part of this format.
         string id = Guid.NewGuid().ToString("N"), folder = System.IO.Path.Combine(Root, id);
         System.IO.Directory.CreateDirectory(folder);
         var manifest = new Manifest { VaultId = Header.Id };
-        var paths = Walk(Workspace).ToArray();
+        var paths = Walk(source).ToArray();
         if (paths.Length > 100000) throw new IOException("This version supports up to 100,000 entries per vault.");
+        int streamCount = 0;
         foreach (string path in paths)
         {
-            string relative = System.IO.Path.GetRelativePath(Workspace, path); ValidateRelative(relative);
+            string relative = System.IO.Path.GetRelativePath(source, path); ValidateRelative(relative);
             bool directory = System.IO.Directory.Exists(path);
             var item = new Entry { Path = relative, Directory = directory };
+            AlternateStreams.ValidateSource(path, SupportsStreams);
             if (!directory)
             {
                 item.Object = Guid.NewGuid().ToString("N");
@@ -337,6 +389,18 @@ public sealed class Vault : IDisposable
                 using var encrypted = File.OpenRead(blob);
                 using var verify = new HashSink(); Blob.Decrypt(encrypted, verify, key, Context("file", id, item.Object));
                 if (verify.Count != item.Length || verify.Finish() != item.Sha256) throw new IOException("Source changed while locking. Close applications using these files and try again.");
+                foreach (string name in AlternateStreams.Names(path))
+                {
+                    if (++streamCount > 100000) throw new IOException("This version supports up to 100,000 alternate streams per vault.");
+                    var stream = new NamedStreamEntry { Name = name, Object = Guid.NewGuid().ToString("N") };
+                    using var streamInput = AlternateStreams.OpenRead(path, name);
+                    stream.Length = streamInput.Length; stream.Sha256 = Convert.ToHexString(SHA256.HashData(streamInput)); streamInput.Position = 0;
+                    string streamBlob = System.IO.Path.Combine(folder, stream.Object);
+                    using (var output = new FileStream(streamBlob, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    { Blob.Encrypt(streamInput, output, key, StreamContext(item, stream, id)); output.Flush(true); }
+                    using var encryptedStream = VerifyEncrypted(stream.Object, stream.Length, stream.Sha256, StreamContext(item, stream, id), key, folder);
+                    item.Streams.Add(stream);
+                }
             }
             manifest.Entries.Add(item);
         }
@@ -348,32 +412,82 @@ public sealed class Vault : IDisposable
         }
         finally { CryptographicOperations.ZeroMemory(serialized); }
         // Keep the previous encrypted snapshot intact until a complete new snapshot is verified.
-        if (!Walk(Workspace).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(paths.OrderBy(x => x, StringComparer.Ordinal)))
+        if (!Walk(source).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(paths.OrderBy(x => x, StringComparer.Ordinal)))
             throw new IOException("Folder contents changed while locking. Close applications and try again.");
         foreach (var item in manifest.Entries.Where(x => !x.Directory))
         {
-            using var input = new FileStream(System.IO.Path.Combine(Workspace, item.Path), FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var input = new FileStream(System.IO.Path.Combine(source, item.Path), FileMode.Open, FileAccess.Read, FileShare.Read);
             if (input.Length != item.Length || Convert.ToHexString(SHA256.HashData(input)) != item.Sha256)
                 throw new IOException("A file changed while locking. Close applications and try again.");
+            using var streams = AlternateStreams.VerifyAndHold(System.IO.Path.Combine(source, item.Path), item.Streams);
         }
         AtomicWrite(System.IO.Path.Combine(Root, "current"), Encoding.ASCII.GetBytes(id));
-        // Failure must leave the UI unlocked, because plaintext may still exist.
-        string cleanup = Workspace + ".cleanup-" + Guid.NewGuid().ToString("N");
-        System.IO.Directory.Move(Workspace, cleanup);
-#if FOLDERLOCK_TESTS
-        CleanupCheckpoint?.Invoke(cleanup);
-#endif
-        SecurityFilesystem.DeleteVerified(cleanup, System.IO.Path.GetDirectoryName(Workspace)!, manifest, entry => VerifyObject(entry, key, folder));
+        return folder;
     }
 
     private IDisposable VerifyObject(Entry entry, byte[] key, string snapshot)
     {
-        var input = new FileStream(System.IO.Path.Combine(snapshot, entry.Object), FileMode.Open, FileAccess.Read, FileShare.Read);
+        var held = new AlternateStreams.HeldStreams();
         try
         {
-            using var verify = new HashSink();
-            Blob.Decrypt(input, verify, key, Context("file", System.IO.Path.GetFileName(snapshot), entry.Object));
-            if (verify.Count != entry.Length || verify.Finish() != entry.Sha256) throw new CryptographicException("Encrypted recovery copy failed verification.");
+            held.Items.Add(VerifyEncrypted(entry.Object, entry.Length, entry.Sha256, Context("file", System.IO.Path.GetFileName(snapshot), entry.Object), key, snapshot));
+            foreach (var stream in entry.Streams)
+                held.Items.Add(VerifyEncrypted(stream.Object, stream.Length, stream.Sha256, StreamContext(entry, stream, System.IO.Path.GetFileName(snapshot)), key, snapshot));
+            return held;
+        }
+        catch { held.Dispose(); throw; }
+    }
+
+    public string RemoveProtection(string destination, byte[] key)
+    {
+        if (Header.ExistingFolder) throw new InvalidOperationException("Use the existing-folder removal workflow.");
+        destination = LaunchRequest.NormalizePath(destination);
+        ProtectedFolder.ValidateLocation(destination);
+        if (File.Exists(destination) || System.IO.Directory.Exists(destination)) throw new IOException("Choose a new output folder. Existing files will not be overwritten.");
+        ReadManifest(key);
+        if (PendingCleanup.Length != 0) throw new IOException("Resolve recovery copies before removing protection. Keep every recovery directory.");
+        Unlock(key);
+        string snapshot = SaveOpenSnapshot(Workspace, key);
+        var manifest = ReadManifest(key, snapshot);
+        string parent = System.IO.Path.GetDirectoryName(destination)!;
+        if (!System.IO.Directory.Exists(parent)) throw new DirectoryNotFoundException("Choose an existing parent folder for the restored files.");
+        string staging = System.IO.Path.Combine(parent, ".Folderlock-export-" + Guid.NewGuid().ToString("N"));
+        SecurityFilesystem.CreatePrivateDirectory(staging);
+        try
+        {
+            foreach (var entry in manifest.Entries)
+            {
+                string target = System.IO.Path.Combine(staging, entry.Path);
+                if (entry.Directory) { System.IO.Directory.CreateDirectory(target); continue; }
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target)!);
+                AlternateStreams.CopyFile(System.IO.Path.Combine(Workspace, entry.Path), target, SupportsStreams);
+                using var file = File.OpenRead(target);
+                if (file.Length != entry.Length || Convert.ToHexString(SHA256.HashData(file)) != entry.Sha256) throw new IOException("Restored contents changed during removal.");
+                using var streams = AlternateStreams.VerifyAndHold(target, entry.Streams);
+                using var encrypted = VerifyObject(entry, key, snapshot);
+            }
+            var expected = manifest.Entries.Select(e => e.Path).OrderBy(p => p, StringComparer.OrdinalIgnoreCase);
+            if (!Walk(staging).Select(p => System.IO.Path.GetRelativePath(staging, p)).OrderBy(p => p, StringComparer.OrdinalIgnoreCase).SequenceEqual(expected, StringComparer.OrdinalIgnoreCase))
+                throw new IOException("Restored folder contents changed during removal.");
+            System.IO.Directory.Move(staging, destination); // Atomic publish on the destination volume; never overwrite.
+            SecurityFilesystem.DeleteVerified(Workspace, System.IO.Path.GetDirectoryName(Workspace)!, manifest, entry => VerifyObject(entry, key, snapshot));
+            return destination;
+        }
+        catch (Exception error)
+        {
+            throw new IOException("Removal did not finish. Keep the vault, its working files, and any restored copies at " + destination
+                + " or " + staging + ". " + error.Message, error);
+        }
+    }
+    private byte[]? StreamContext(Entry file, NamedStreamEntry stream, string snapshot) =>
+        Context("stream", snapshot, file.Object + "/" + stream.Name + "/" + stream.Object);
+    private static IDisposable VerifyEncrypted(string objectId, long length, string hash, byte[]? context, byte[] key, string snapshot)
+    {
+        var input = new FileStream(System.IO.Path.Combine(snapshot, objectId), FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
+        {
+            using var verify = new HashSink(); Blob.Decrypt(input, verify, key, context);
+            if (verify.Count != length || verify.Finish() != hash) throw new CryptographicException("Encrypted recovery copy failed verification.");
             return input;
         }
         catch { input.Dispose(); throw; }

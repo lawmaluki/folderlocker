@@ -6,6 +6,11 @@ A Windows desktop development prototype for encrypted folder vaults and existing
 
 ## Lock an existing folder
 
+**From Explorer:** install the per-user menu with `../Install-ExplorerIntegration.cmd`,
+then right-click a folder → **Show more options** → **Open / protect with Folderlock**.
+New protection creates a padlock shortcut that opens the compact unlock/lock-again
+dialog. See [EXPLORER.md](EXPLORER.md) for the complete workflow and limitations.
+
 Choose **Lock existing folder**, select an ordinary local data folder, and set a
 unique password or passphrase of at least 16 characters. The app moves the
 folder into staging within a sibling `YourFolder.folderlock`, encrypts and verifies
@@ -19,15 +24,29 @@ The minimum counts Unicode scalar values; input is capped at 1,024 UTF-16 code u
 retained. There is no forgotten-credential reset.
 
 System/application folders, user-profile roots, app-data, drive roots, network
-shares, detected OneDrive paths, links/placeholders, hard links, alternate streams
+shares, detected OneDrive paths, links/placeholders, hard links, directory streams
 and read-only/system/EFS files are rejected. Choose a folder outside other sync
 services too. Close programs using its files. Permissions, timestamps and other
 filesystem metadata are not preserved. Do not externally replace or move either
 folder during an open session. This is encryption with restoration, not an Explorer
 password prompt or filesystem driver.
 
+New version-3 vaults preserve named file data streams, including the Windows
+`Zone.Identifier` download-origin marker. You do not need to unblock a downloaded
+PDF to protect it. Stream names, lengths and hashes are authenticated in the
+encrypted manifest; stream contents have independent encrypted objects and are
+verified before restoration is published or plaintext is removed. See
+[STREAMS.md](STREAMS.md) for compatibility, limits and testing.
+
 **Easy test:** double-click `../Try-Folderlock.cmd`. It creates disposable files,
 opens the app and supplies a hash checker. See [TESTING.md](TESTING.md).
+
+**Leave files permanently accessible:** choose **Remove protection** in the
+dashboard or compact Explorer dialog. Existing-folder protection leaves the
+original restored in place; separate vaults export to a new ordinary folder.
+The app saves a final verified encrypted backup, ends the session and clears its
+key. Closing the app will not relock the released folder. See
+[REMOVE_PROTECTION.md](REMOVE_PROTECTION.md) for backup recovery and failure cases.
 
 For normal use, double-click `../Start-Folderlock.cmd`. This opens the updated
 **Folderlock** build without creating more sample folders.
@@ -71,7 +90,7 @@ The result is `publish/Folderlock.exe`. For Windows on ARM, replace `win-x64` wi
 4. Reopen the `.folderlock` directory with **Open existing vault** whenever needed. Copy the entire locked vault directory to back it up; do not copy only one file from it.
 **Import copies files. Original folders remain unencrypted and accessible.** The app never deletes imported originals. Verify your vault and an independent backup before separately removing originals if you want only the encrypted copy to remain. Deleting files is not secure erasure, especially on SSDs and cloud-backed storage.
 
-All new vaults require a non-numeric-only password or passphrase and use authenticated format version 2. Older version-1 vaults can still be opened and relocked with their existing credential for recovery. They show a legacy warning and are not silently upgraded. Their older metadata protections remain unchanged until migration. Version-2 vaults cannot be opened by older builds.
+All new vaults require a non-numeric-only password or passphrase and use authenticated format version 3. Version-1 and version-2 vaults remain readable and can be relocked with ordinary files. Neither gains stream support automatically. Version-1 vaults show a legacy warning and retain their earlier metadata protections until migration. Version-3 vaults require this updated build; older builds reject them.
 
 **Migrate an older vault:** unlock it, copy its files to an ordinary temporary folder outside app-data and the old vault, and verify the copy. Relock the old vault. Then create a new vault and import the verified copy, or use **Lock existing folder** on that copy. Unlock the new vault and verify all contents before retiring any old or temporary copies. A newly created vault gets an independent data key; merely changing a password would not revoke an exposed old data key. Keep backups during migration. Copies already obtained by someone else cannot be revoked, and deletion does not securely erase them.
 
@@ -99,9 +118,9 @@ After a successful lock, the known working and cleanup copies have been removed 
 - No independent security audit, signed installer, password rotation, recovery key, idle/session-lock automation, tray mode or mounted drive integration yet.
 - Close editors before locking. Concurrent writers are unsupported. Hash checks catch many changes, but this prototype does not provide an atomic filesystem snapshot or protection against malicious local races.
 - The app does not defend against malware/admin access on an unlocked computer, same-account malware while files are open, keyloggers, memory dumps, plaintext application caches, swap/hibernation files or recoverable deleted blocks. It does not provide secure erasure. Operating-system full-disk encryption addresses a different part of this threat model.
-- Reparse points, symlinks, junctions and cloud placeholders are rejected. Use ordinary local folders. NTFS alternate data streams, ACLs, timestamps, hard-link relationships and other filesystem metadata are not preserved. Only ordinary file contents and directory names are imported.
+- Reparse points, symlinks, junctions and cloud placeholders are rejected. Use ordinary local folders. Version-3 vaults preserve supported named file data streams; directory streams remain rejected. Original ACLs, timestamps, hard-link relationships and other filesystem metadata are not preserved. Version-1/version-2 vaults reject named file streams instead of silently discarding them.
 - One process can use a vault at a time. Do not edit/synchronize the vault directory externally while it is open. Snapshot rollback by someone replacing the whole vault with an older copy is not detected.
-- Up to 100,000 entries and a 30 MiB serialized manifest. Files stream in bounded chunks; total vault capacity is limited by disk space. Locking requires room for another encrypted snapshot while the working copy still exists.
+- Up to 100,000 entries and a 30 MiB serialized manifest. Version 3 additionally allows up to 128 named streams per file and 100,000 named streams per vault. Files and streams use bounded chunks; total capacity is limited by disk space. Locking requires room for another encrypted snapshot while the working copy still exists.
 
 ## Validation performed
 

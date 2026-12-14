@@ -116,7 +116,7 @@ public sealed class ProtectedFolder
         if (Directory.Exists(FolderPath))
         {
             if (Vault.HasWorkspace) throw new IOException("Both the original folder and recovery staging exist. Keep both copies and resolve the conflict before retrying.");
-            ValidateSource(FolderPath!);
+            ValidateSource(FolderPath!, Vault.SupportsStreams);
             CheckIdentity(binding);
             // Same-volume rename moves the entire original, without copying then deleting its path.
             Directory.Move(FolderPath!, Vault.Workspace);
@@ -151,6 +151,24 @@ public sealed class ProtectedFolder
     {
         if (DirectoryIdentity(FolderPath!) != binding.DirectoryId)
             throw new IOException("The original folder was replaced by a different directory. Nothing was removed. Keep it elsewhere before restoring your encrypted folder.");
+    }
+
+    public string RemoveProtection(byte[] key)
+    {
+        var binding = Read(key); // Authenticate before restoring or changing session state.
+        if (Vault.PendingCleanup.Length != 0)
+            throw new IOException("Resolve recovery copies before removing protection. Keep the original and encrypted directories.");
+        Unlock(key); // Restores a closed folder, or authenticates the identity of an open one.
+        binding = Read(key);
+        if (Vault.HasWorkspace) throw new IOException("Recovery staging still exists. Preserve both copies and resolve it before removing protection.");
+        CheckIdentity(binding);
+        ValidateSource(FolderPath!, Vault.SupportsStreams);
+        Vault.SaveOpenSnapshot(FolderPath!, key); // Includes current edits; never deletes the original.
+        CheckIdentity(binding);
+        binding.Open = false;
+        binding.DirectoryId = "";
+        Save(binding, key); // A later lock/unlock must not silently adopt the ordinary folder.
+        return FolderPath!;
     }
 
     private static string DirectoryIdentity(string path)
@@ -195,7 +213,7 @@ public sealed class ProtectedFolder
         Vault.SafeTree(source);
     }
 
-    public static void ValidateSource(string source)
+    public static void ValidateSource(string source, bool supportsStreams = true)
     {
         ValidateLocation(source);
         if (!Directory.Exists(source)) throw new DirectoryNotFoundException("The selected folder no longer exists.");
@@ -211,7 +229,7 @@ public sealed class ProtectedFolder
             if (Path.GetFileName(path).Equals("vault.json", StringComparison.OrdinalIgnoreCase) ||
                 path.EndsWith(".folderlock", StringComparison.OrdinalIgnoreCase))
                 throw new IOException("The selected folder contains another vault.");
-            RejectExtraStreams(path);
+            AlternateStreams.ValidateSource(path, supportsStreams);
             if (!Directory.Exists(path))
             {
                 // Reject files held open by other programs before moving the original folder.
@@ -223,41 +241,17 @@ public sealed class ProtectedFolder
         }
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct StreamData { public long Size; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 296)] public string Name; }
     [StructLayout(LayoutKind.Sequential)]
     private struct FileInformation
     {
         public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation, Access, Write;
         public uint Volume, SizeHigh, SizeLow, NumberOfLinks, IndexHigh, IndexLow;
     }
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr FindFirstStreamW(string file, int level, out StreamData data, uint flags);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)] private static extern bool FindNextStreamW(IntPtr handle, out StreamData data);
-    [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool FindClose(IntPtr handle);
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)] private static extern bool GetFileInformationByHandle(IntPtr file, out FileInformation info);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string path, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
 
     internal static void RejectExtraStreams(string path)
-    {
-        IntPtr handle = FindFirstStreamW(path, 0, out var stream, 0);
-        if (handle == new IntPtr(-1))
-        {
-            int error = Marshal.GetLastWin32Error();
-            if (error == 38) return; // No streams on an empty directory.
-            throw new IOException("Cannot inspect alternate streams for " + path + " (Windows error " + error + "). Use a local NTFS folder.");
-        }
-        try
-        {
-            do
-            {
-                if (stream.Name != "::$DATA") throw new IOException("Files with alternate data streams are unsupported: " + path);
-            } while (FindNextStreamW(handle, out stream));
-            if (Marshal.GetLastWin32Error() != 38) throw new IOException("Could not inspect all file streams: " + path);
-        }
-        finally { FindClose(handle); }
-    }
+        => AlternateStreams.ValidateSource(path, supported: false);
 }

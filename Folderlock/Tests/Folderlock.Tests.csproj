@@ -1,4 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>disable</ImplicitUsings><DefineConstants>$(DefineConstants);FOLDERLOCK_TESTS</DefineConstants></PropertyGroup>
-  <ItemGroup><Compile Include="../Core.cs" Link="Core.cs" /><Compile Include="../ProtectedFolder.cs" Link="ProtectedFolder.cs" /><Compile Include="../LegacyHelloKeyStore.cs" Link="LegacyHelloKeyStore.cs" /><Compile Include="../SecurityFilesystem.cs" Link="SecurityFilesystem.cs" /><Compile Include="../AppInstance.cs" Link="AppInstance.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Core.cs" Link="Core.cs" /><Compile Include="../ProtectedFolder.cs" Link="ProtectedFolder.cs" /><Compile Include="../LegacyHelloKeyStore.cs" Link="LegacyHelloKeyStore.cs" /><Compile Include="../SecurityFilesystem.cs" Link="SecurityFilesystem.cs" /><Compile Include="../AppInstance.cs" Link="AppInstance.cs" /><Compile Include="../LaunchRequest.cs" Link="LaunchRequest.cs" /><Compile Include="../InstanceRequests.cs" Link="InstanceRequests.cs" /><Compile Include="../VaultShortcut.cs" Link="VaultShortcut.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../ShellShortcut.cs" Link="ShellShortcut.cs" /><Compile Include="../ExplorerSelection.cs" Link="ExplorerSelection.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../AlternateStreams.cs" Link="AlternateStreams.cs" /></ItemGroup>
 </Project>

@@ -20,6 +20,7 @@ public sealed partial class MainWindow
     private readonly DesignButton open = new() { Glyph = AppGlyph.FolderFilled, ActionTile = true, Description = "Browse unlocked files" };
     private readonly DesignButton add = new() { Glyph = AppGlyph.Upload, ActionTile = true, Description = "Copy files into this vault" };
     private readonly DesignButton lockButton = new() { Glyph = AppGlyph.Lock, ActionTile = true, Description = "Encrypt and lock files" };
+    private readonly DesignButton removeProtection = new() { Glyph = AppGlyph.Unlock };
     private readonly TextBox password = new();
     private readonly AppCanvas canvas = new();
     private readonly Panel surface = new();
@@ -49,7 +50,7 @@ public sealed partial class MainWindow
         StartPosition = FormStartPosition.CenterScreen;
         canvas.Dock = DockStyle.Fill; Controls.Add(canvas); canvas.Controls.Add(surface);
         surface.BackColor = Design.Background;
-        surface.Controls.AddRange(new Control[] { brand, title, subtitle, selectionLabel, actionsLabel, protect, create, select, protectionCard, open, add, lockButton, notice });
+        surface.Controls.AddRange(new Control[] { brand, title, subtitle, selectionLabel, actionsLabel, protect, create, select, protectionCard, open, add, lockButton, removeProtection, notice });
         foreach (var label in new Label[] { title, subtitle, selectionLabel, actionsLabel, passwordLabel, status, detail })
         {
             label.BackColor = Color.Transparent; label.ForeColor = Design.Ink; label.UseMnemonic = false;
@@ -69,6 +70,8 @@ public sealed partial class MainWindow
         Setup(open, "Open files", () => { Process.Start(new ProcessStartInfo(OpenPath) { UseShellExecute = true }); return Task.CompletedTask; });
         Setup(add, "Import folder", ImportFolder);
         Setup(lockButton, "Lock folder", LockVault);
+        Setup(removeProtection, "Remove protection", RemoveProtection);
+        hints.SetToolTip(removeProtection, "Leave verified files accessible and end this session. Keep an encrypted backup.");
         hints.SetToolTip(protect, "Encrypt an existing folder and remove its accessible copy after verification.");
         hints.SetToolTip(create, "Create a separate encrypted vault for files you import.");
         hints.SetToolTip(select, "Select an existing .folderlock directory.");
@@ -78,6 +81,7 @@ public sealed partial class MainWindow
         protect.TabIndex = 0; create.TabIndex = 1; select.TabIndex = 2; protectionCard.TabIndex = 3;
         passwordPanel.TabIndex = 0; password.TabIndex = 0; unlock.TabIndex = 1;
         open.TabIndex = 4; add.TabIndex = 5; lockButton.TabIndex = 6;
+        removeProtection.TabIndex = 7;
         password.KeyDown += async (_, e) =>
         {
             if (e.KeyCode == Keys.Enter && unlock.Enabled) { e.SuppressKeyPress = true; await Run(UnlockPassword); }
@@ -116,7 +120,7 @@ public sealed partial class MainWindow
                 if (designFonts.TryGetValue(control, out var old) && Math.Abs(old.Size - pixels) < .1f && old.Bold == bold) return;
                 var font = Design.Font(pixels, bold); control.Font = font; designFonts[control] = font; old?.Dispose();
             }
-            foreach (var button in new[] { protect, create, select, unlock, open, add, lockButton })
+            foreach (var button in new[] { protect, create, select, unlock, open, add, lockButton, removeProtection })
             {
                 button.ScaleFactor = s; SetFont(button, 14, button.ActionTile); button.Invalidate();
             }
@@ -139,13 +143,15 @@ public sealed partial class MainWindow
             if (width < 760)
             {
                 Place(open, left, 438, width, 76); Place(add, left, 522, width, 76); Place(lockButton, left, 606, width, 76);
-                noticeY = 706;
+                Place(removeProtection, left, 706, 190, 34);
+                noticeY = 760;
             }
             else
             {
                 float tile = (width - 24) / 3;
                 Place(open, left, 438, tile, 80); Place(add, left + tile + 12, 438, tile, 80); Place(lockButton, left + 2 * (tile + 12), 438, tile, 80);
-                noticeY = 542;
+                Place(removeProtection, left, 534, 190, 34);
+                noticeY = 588;
             }
             notice.ScaleFactor = s;
             int noticeHeight = notice.GetPreferredSize(new Size(Px(width * s), 0)).Height;
@@ -167,6 +173,7 @@ public sealed partial class MainWindow
     }
     protected override void Dispose(bool disposing)
     {
+        if (disposing) requestServer?.Dispose();
         base.Dispose(disposing);
         if (!disposing) return;
         hints.Dispose();
