@@ -4,6 +4,9 @@ A Windows desktop development prototype for encrypted folder vaults and existing
 
 **Status:** Development prototype, not independently security-audited. The .NET 10 Windows application builds, and executable checks cover the encryption/storage core and existing-folder protection. Broader device/failure testing remains outstanding. Use disposable test files and independent backups. The app is not signed.
 
+For what the app reads locally, where information is stored, and what may appear
+in diagnostic logs, see [Privacy and local file processing](PRIVACY_AND_DATA_HANDLING.md).
+
 ## Lock an existing folder
 
 **From Explorer:** install the per-user menu with `../Install-ExplorerIntegration.cmd`,

@@ -1,5 +1,21 @@
 # Try existing-folder protection
 
+## Explorer option repair — 15 December 2026
+
+The installed preview recorded `desktopicon` selected and `explorer` deselected;
+its HKCU Explorer command was absent. The repair launcher enabled the command for
+the existing installation without rebuilding/replacing binaries or accessing
+vaults. Its label, ownership, quoted executable/selected-path arguments, and
+installer task history were verified. The remembered task now includes Explorer.
+
+Preview `0.2.0-preview.2` bundles the repair launcher and a Start menu entry. Both
+helpers match their payload hashes, packaging scripts pass syntax checks, and the
+installer compiles. Its quiet self-contained startup check passed with external
+runtime paths disabled. NuGet's vulnerability feed was unreachable during the build
+(NU1900); cached packs were used, so this is not a successful vulnerability audit.
+No application business logic changed. Actual menu visibility and full installer
+lifecycle/clean-PC tests remain manual/pending; see the bundle's verification record.
+
 ## Shareable installer preview — 14 December 2026
 
 Version `0.2.0-preview.1` is packaged for Windows 11 build 22621+ with x64 execution

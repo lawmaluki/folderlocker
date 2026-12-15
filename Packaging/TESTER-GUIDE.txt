@@ -1,10 +1,16 @@
 FOLDERLOCK TEST PREVIEW
-Version: 0.2.0-preview.1
+Version: 0.2.0-preview.2
 
 INSTALL
-Run Folderlock-Setup-0.2.0-preview.1-win-x64.exe on Windows 11 22H2 or newer.
+Run Folderlock-Setup-0.2.0-preview.2-win-x64.exe on Windows 11 22H2 or newer.
 This package contains the required .NET runtime; no SDK or separate runtime install
 is needed. Installation is per Windows user. Explorer integration is optional.
+On the installer's additional tasks page, leave "Add Folderlock to File Explorer"
+selected if you want the right-click command. The desktop shortcut is a separate option.
+If the menu is missing later, choose Start > Folderlock > Enable Folderlock in
+File Explorer, or run Enable-ExplorerIntegration.cmd from the installation folder.
+Right-click the folder itself, then Show more options; the command is not added to
+the blank background inside an open folder.
 
 The publisher has not signed this preview. Check its supplied SHA-256 checksum.
 If Windows or your organization blocks the installer, stop and report the message;

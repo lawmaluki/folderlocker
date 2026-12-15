@@ -1,5 +1,22 @@
 # Folderlock from File Explorer
 
+## Missing right-click command after installation
+
+The setup option **Add Folderlock to File Explorer** is separate from **Create a
+desktop shortcut**. If Explorer integration was deselected, the app can be
+installed successfully without a context-menu command.
+
+Enable it without rebuilding the app using `Enable-ExplorerIntegration.cmd` in
+the repository root. New installer builds also include an **Enable Folderlock in
+File Explorer** Start menu entry and a repair launcher in the installation folder.
+The repair checks installation/registration ownership, registers only the current
+user's command and updates the installer's remembered Explorer choice. It does not
+replace app binaries or change vaults. An unrecognized registration is preserved.
+
+Right-click the **folder itself**, then choose **Show more options** to find
+**Open / protect with Folderlock**. The blank background inside a folder has no
+Folderlock command. Reopen the menu after enabling the integration.
+
 ## Install and try
 
 1. Close older Folderlock windows normally; complete their lock prompts if files

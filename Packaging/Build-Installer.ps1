@@ -1,5 +1,5 @@
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+(-preview\.\d+)?$')][string]$Version = '0.2.0-preview.1',
+    [ValidatePattern('^\d+\.\d+\.\d+(-preview\.\d+)?$')][string]$Version = '0.2.0-preview.2',
     [string]$CompilerPath
 )
 $ErrorActionPreference = 'Stop'
@@ -46,8 +46,9 @@ foreach ($framework in $runtimeConfig.runtimeOptions.includedFrameworks) {
     if (-not $notices.Count) { throw ('Runtime license notices missing: ' + $packName) }
     foreach ($notice in $notices) { Copy-Item -LiteralPath $notice.FullName -Destination (Join-Path $licenseFolder ($framework.name + '-' + $notice.Name)) }
 }
-$guide = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TESTER-GUIDE.txt') -Raw).Replace('0.2.0-preview.1', $Version)
+$guide = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TESTER-GUIDE.txt') -Raw).Replace('0.2.0-preview.2', $Version)
 Set-Content -LiteralPath (Join-Path $payload 'TESTER-GUIDE.txt') -Value $guide -Encoding UTF8
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Enable-ExplorerIntegration.ps1'),(Join-Path $PSScriptRoot 'Enable-ExplorerIntegration.cmd') -Destination $payload
 Set-Content -LiteralPath (Join-Path $output 'TESTER-GUIDE.txt') -Value $guide -Encoding UTF8
 $commit = (& git -C $projectRoot rev-parse HEAD).Trim()
 $dirty = @(& git -C $projectRoot status --porcelain).Count -gt 0

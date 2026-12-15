@@ -1,8 +1,8 @@
 #ifndef AppVersion
-  #define AppVersion "0.2.0-preview.1"
+  #define AppVersion "0.2.0-preview.2"
 #endif
 #ifndef FileVersion
-  #define FileVersion "0.2.0.1"
+  #define FileVersion "0.2.0.2"
 #endif
 #ifndef PayloadDir
   #error PayloadDir must identify the self-contained publish directory
@@ -53,6 +53,7 @@ Source: "install-marker.txt"; DestDir: "{app}"; DestName: ".folderlock-explorer-
 [Icons]
 Name: "{group}\Folderlock"; Filename: "{app}\Folderlock.exe"
 Name: "{group}\Folderlock Testing Guide"; Filename: "{app}\TESTER-GUIDE.txt"
+Name: "{group}\Enable Folderlock in File Explorer"; Filename: "{app}\Enable-ExplorerIntegration.cmd"
 Name: "{autodesktop}\Folderlock"; Filename: "{app}\Folderlock.exe"; Tasks: desktopicon
 
 [Registry]

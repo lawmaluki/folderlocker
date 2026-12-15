@@ -1,10 +1,19 @@
 # Shareable Windows test installer
 
-`Folderlock-Setup-0.2.0-preview.1-win-x64.exe` is the first packaged test preview.
+`Folderlock-Setup-0.2.0-preview.2-win-x64.exe` includes a menu-enabling repair launcher
+and a Start menu shortcut. The first packaged preview was `0.2.0-preview.1`.
 It targets Windows 11 build 22621 (22H2) or newer with x64 execution support.
 The app and .NET 10 desktop runtime are bundled: testers do not need the SDK or a
 separate runtime download. Native ARM64 packaging and ARM64/emulation acceptance
 testing have not been completed.
+
+If the Explorer command is missing, check **Show more options** on the selected
+folder itself. The setup task is separate from the desktop shortcut. Preview 2
+also installs **Start > Folderlock > Enable Folderlock in File Explorer**, which
+registers the installed executable without replacing it or requiring the SDK. The
+repair remembers the enabled task for later updates and refuses an unrelated
+registration. From a source checkout, run `Enable-ExplorerIntegration.cmd` to
+repair the standard existing per-user installation.
 
 ## Build
 

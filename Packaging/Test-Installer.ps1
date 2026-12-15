@@ -1,4 +1,4 @@
-param([string]$Version = '0.2.0-preview.1')
+param([string]$Version = '0.2.0-preview.2')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $artifactRoot = Join-Path $projectRoot 'artifacts\installer'
