@@ -1,5 +1,20 @@
 # Try existing-folder protection
 
+## GitHub prerelease preparation — 15 December 2026
+
+Installer lifecycle validation for `0.2.0-preview.2` passed **16 checks** using a
+separate AppId and isolated installation folder with the same payload and installer
+code. Fresh install, payload hashes, packaged startup, version, update/reinstall,
+Explorer options, unrecognized-directory/registration guards, running-app guards,
+uninstall cleanup and vault/recovery preservation were verified. The production
+installation was retained and its Explorer registration restored. No real vault
+was opened or changed by these tests.
+
+The fixture differs from the release installer only in its AppId and output
+filename. Clean-PC testing without a preinstalled runtime, interactive rendering,
+ARM64/emulation, code signing and an independent audit remain outstanding. The
+earlier entries below retain the state and limitations recorded at their checkpoints.
+
 ## Explorer option repair — 15 December 2026
 
 The installed preview recorded `desktopicon` selected and `explorer` deselected;

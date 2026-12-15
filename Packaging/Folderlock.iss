@@ -12,7 +12,12 @@
 #endif
 
 [Setup]
+#ifdef LifecycleFixture
+; Test identity only: payload, guards and install/uninstall code stay identical.
+AppId={{A73BAA4B-D91C-4F16-89B3-BEC2E70FD270}
+#else
 AppId={{6CC97C8D-FA1A-4C44-897B-53921F390DB4}
+#endif
 AppName=Folderlock
 AppVersion={#AppVersion}
 AppVerName=Folderlock {#AppVersion} (Test Preview)
@@ -28,7 +33,11 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.22621
 OutputDir={#OutputDir}
+#ifdef LifecycleFixture
+OutputBaseFilename=Folderlock-Setup-{#AppVersion}-win-x64-lifecycle
+#else
 OutputBaseFilename=Folderlock-Setup-{#AppVersion}-win-x64
+#endif
 SetupIconFile=..\Folderlock\Assets\Folderlock.ico
 UninstallDisplayIcon={app}\Folderlock.exe
 Compression=lzma2

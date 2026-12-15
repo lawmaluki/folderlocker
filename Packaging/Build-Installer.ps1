@@ -51,7 +51,8 @@ Set-Content -LiteralPath (Join-Path $payload 'TESTER-GUIDE.txt') -Value $guide -
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Enable-ExplorerIntegration.ps1'),(Join-Path $PSScriptRoot 'Enable-ExplorerIntegration.cmd') -Destination $payload
 Set-Content -LiteralPath (Join-Path $output 'TESTER-GUIDE.txt') -Value $guide -Encoding UTF8
 $commit = (& git -C $projectRoot rev-parse HEAD).Trim()
-$dirty = @(& git -C $projectRoot status --porcelain).Count -gt 0
+# Reference documents and ignored artifacts are not application/package inputs.
+$dirty = @(& git -C $projectRoot status --porcelain --untracked-files=all -- Folderlock Packaging '*.cmd' .gitignore README.md PROJECT_PROGRESS.md).Count -gt 0
 $payloadFiles = @(Get-ChildItem -LiteralPath $payload -File -Recurse | Where-Object { $_.Extension -ne '.pdb' } | ForEach-Object {
     [ordered]@{ path = $_.FullName.Substring($payload.Length + 1); bytes = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
 })
@@ -59,6 +60,7 @@ $manifest = [ordered]@{
     product = 'Folderlock'; version = $Version; fileVersion = $fileVersion; architecture = 'win-x64'; minimumWindowsBuild = 22621;
     selfContained = $true; signed = $false; builtAtUtc = [DateTime]::UtcNow.ToString('O');
     sourceCommit = $commit; sourceIncludesUncommittedChanges = $dirty;
+    sourceStatusScope = 'Application, packaging, root launchers and project documentation; unrelated reference documents excluded.';
     runtimeFrameworks = $runtimeConfig.runtimeOptions.includedFrameworks; payloadFiles = $payloadFiles
 }
 $manifestText = $manifest | ConvertTo-Json -Depth 8

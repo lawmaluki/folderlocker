@@ -96,3 +96,15 @@ checking bundled assets helps validate deployment, but does not replace testing
 on a clean Windows PC without .NET. Interactive wizard rendering, SmartScreen
 reputation, ARM64 behavior and end-to-end friend-device testing remain outstanding.
 The installer does not turn the prototype into independently audited software.
+
+An existing packaged installation can be preserved while testing the same payload
+and installer code using a separate test identity:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File Packaging/Test-Installer.ps1 -IsolatedAppId -PayloadDir '<exact published payload directory>'
+```
+
+This compiles a lifecycle fixture differing only in AppId and output filename. It
+does not replace the production uninstall record. Folderlock must still be closed;
+the original Explorer command is restored afterwards. This fixture is for testing
+only and must not be uploaded as the public installer.

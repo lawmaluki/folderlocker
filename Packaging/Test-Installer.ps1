@@ -1,11 +1,25 @@
-param([string]$Version = '0.2.0-preview.2')
+param([string]$Version = '0.2.0-preview.2', [switch]$IsolatedAppId, [string]$PayloadDir)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $artifactRoot = Join-Path $projectRoot 'artifacts\installer'
 $installer = Join-Path $artifactRoot ("dist\Folderlock-Setup-$Version-win-x64.exe")
 if (-not (Test-Path -LiteralPath $installer)) { throw 'Build the installer first.' }
 if (@(Get-Process Folderlock -ErrorAction SilentlyContinue).Count) { throw 'Close Folderlock normally before installer lifecycle tests.' }
-$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6CC97C8D-FA1A-4C44-897B-53921F390DB4}_is1'
+$testIdentity = '{6CC97C8D-FA1A-4C44-897B-53921F390DB4}'
+if ($IsolatedAppId) {
+    if (-not $PayloadDir -or -not (Test-Path -LiteralPath (Join-Path $PayloadDir 'BUILD-MANIFEST.json'))) { throw 'Supply the exact published payload directory for the isolated identity test.' }
+    $payloadManifest = Get-Content -LiteralPath (Join-Path $PayloadDir 'BUILD-MANIFEST.json') -Raw | ConvertFrom-Json
+    if ($payloadManifest.version -ne $Version) { throw 'Payload version differs from the requested installer version.' }
+    $compiler = Join-Path $projectRoot '.tools\inno-setup\compiler\ISCC.exe'
+    if (-not (Test-Path -LiteralPath $compiler)) { throw 'The isolated identity test requires the local Inno Setup compiler.' }
+    $fixtureOutput = Join-Path $artifactRoot 'fixture'
+    New-Item -ItemType Directory -Path $fixtureOutput -Force | Out-Null
+    & $compiler /Q /DLifecycleFixture=1 "/DAppVersion=$Version" "/DFileVersion=$($payloadManifest.fileVersion)" "/DPayloadDir=$PayloadDir" "/DOutputDir=$fixtureOutput" (Join-Path $PSScriptRoot 'Folderlock.iss')
+    if ($LASTEXITCODE -ne 0) { throw 'Isolated installer compilation failed.' }
+    $installer = Join-Path $fixtureOutput ("Folderlock-Setup-$Version-win-x64-lifecycle.exe")
+    $testIdentity = '{A73BAA4B-D91C-4F16-89B3-BEC2E70FD270}'
+}
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\' + $testIdentity + '_is1'
 if (Test-Path -LiteralPath $uninstallKey) { throw 'A real packaged installation exists. Run lifecycle tests on a clean test account instead.' }
 $smokeRoot = Join-Path $artifactRoot ('smoke\' + [Guid]::NewGuid().ToString('N'))
 $appDirectory = Join-Path $smokeRoot 'installed'
@@ -99,7 +113,8 @@ try {
     Assert-Check (-not (Test-Path -LiteralPath (Join-Path $appDirectory 'Folderlock.exe')) -and -not (Test-Path -LiteralPath $menu) -and -not (Test-Path -LiteralPath $uninstallKey)) 'uninstall removes app binary, owned Explorer registration and uninstall entry'
     Assert-Check ((Test-Path -LiteralPath (Join-Path $fixture 'keep.txt')) -and (Test-Path -LiteralPath (Join-Path $outsideFixture 'keep.txt'))) 'uninstall retains user vault and recovery fixtures'
     $report = @('Folderlock installer verification', ('Version: ' + $Version), ('UTC: ' + [DateTime]::UtcNow.ToString('O')), '', ('Passed: ' + $checks.Count), '') + @($checks | ForEach-Object { 'PASS: ' + $_ }) + @('',
-        'Tests used an isolated installation folder on the development Windows account.',
+        ('Tests used an isolated installation folder; isolated AppId: ' + $IsolatedAppId.IsPresent + '.'),
+        'When enabled, the fixture differs only by AppId and output filename; its payload and installer code match the release build.',
         'Original Explorer registration was restored afterwards.',
         'External runtime lookup was disabled for the startup probe; a clean PC without an SDK was not available.',
         'The quiet startup probe created desktop controls without showing the app or accessing vaults.',
