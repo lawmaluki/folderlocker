@@ -1,0 +1,33 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+Your folder. Private while locked.
+Choose Lock existing folder and select a local folder. This walkthrough uses only disposable sample files.
+
+00:00:06.000 --> 00:00:13.000
+Set a long, unique password.
+Use at least 16 characters. Confirm the password, then review and accept the encryption prompt.
+
+00:00:13.000 --> 00:00:21.000
+Locked, after encryption and verification.
+Folderlock verifies the encrypted snapshot before removing the accessible original folder.
+
+00:00:21.000 --> 00:00:27.000
+Enter your password to unlock.
+Use the selected vault, or choose Open folderlock to select its .folderlock directory. Then choose Unlock.
+
+00:00:27.000 --> 00:00:35.000
+Your files return to their original location.
+Choose Open files to browse and edit. The demo verified that the restored file hashes match the originals.
+
+00:00:35.000 --> 00:00:42.000
+Finished editing? Lock the folder again.
+Lock folder saves and verifies your changes, then removes the accessible copy. The demo also verified the edited files.
+
+00:00:42.000 --> 00:00:50.000
+Optional: remove protection completely.
+Choose Remove protection and confirm. Files stay accessible after the app closes; the final encrypted backup is retained.
+
+00:00:50.000 --> 00:00:57.000
+Try the Windows test preview.
+Download the installer and tester guide from GitHub Releases. Use disposable files and keep an independent backup.

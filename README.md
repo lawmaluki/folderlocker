@@ -3,6 +3,22 @@
 A Windows desktop prototype for encrypted folder vaults and existing-folder
 protection, built with C# and .NET 10.
 
+**[Download the Windows 11 x64 test preview](https://github.com/lawmaluki/folderlocker/releases/tag/v0.2.0-preview.2)**
+
+## See the app in action
+
+[![Folderlock workflow: select a folder, choose a password, lock, unlock, relock, and remove protection](docs/media/folderlock-workflow.gif)](https://github.com/lawmaluki/folderlocker/releases/download/v0.2.0-preview.2/Folderlock-Workflow-0.2.0-preview.2.mp4)
+
+**[Watch or download the full 57-second walkthrough (MP4)](https://github.com/lawmaluki/folderlocker/releases/download/v0.2.0-preview.2/Folderlock-Workflow-0.2.0-preview.2.mp4)**
+· [Transcript and chapter times](docs/APP_WALKTHROUGH.md)
+· [Captions](docs/media/folderlock-workflow.vtt)
+
+The silent, captioned walkthrough uses actual app controls rendered in sequence
+and a verified encryption round trip with disposable files. It is not a live
+screen recording; prompts and processing time are condensed. Files are accessible
+while open. **Remove protection** leaves an ordinary folder and retains a final
+encrypted backup.
+
 For friends testing the app, a self-contained Windows installer can be built with
 `Build-Installer.cmd`. See [packaging and sharing instructions](Packaging/README.md).
 
