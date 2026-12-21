@@ -5,6 +5,10 @@ protection, built with C# and .NET 10.
 
 **[Download the Windows 11 x64 test preview](https://github.com/lawmaluki/folderlocker/releases/tag/v0.2.0-preview.2)**
 
+The current source also includes optional [Windows Hello PIN, face or fingerprint
+unlock](Folderlock/WINDOWS_HELLO.md), with the vault password as fallback. This
+feature requires a newer build; the published preview.2 installer does not include it.
+
 ## See the app in action
 
 [![Folderlock workflow: select a folder, choose a password, lock, unlock, relock, and remove protection](docs/media/folderlock-workflow.gif)](https://github.com/lawmaluki/folderlocker/releases/download/v0.2.0-preview.2/Folderlock-Workflow-0.2.0-preview.2.mp4)

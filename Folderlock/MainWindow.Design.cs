@@ -17,6 +17,8 @@ public sealed partial class MainWindow
     private readonly DesignButton create = new() { Glyph = AppGlyph.Plus };
     private readonly DesignButton select = new() { Glyph = AppGlyph.Folder };
     private readonly DesignButton unlock = new() { Glyph = AppGlyph.Unlock, Primary = true };
+    private readonly DesignButton helloUnlock = new() { Glyph = AppGlyph.Fingerprint };
+    private readonly DesignButton helloManage = new() { Glyph = AppGlyph.Shield };
     private readonly DesignButton open = new() { Glyph = AppGlyph.FolderFilled, ActionTile = true, Description = "Browse unlocked files" };
     private readonly DesignButton add = new() { Glyph = AppGlyph.Upload, ActionTile = true, Description = "Copy files into this vault" };
     private readonly DesignButton lockButton = new() { Glyph = AppGlyph.Lock, ActionTile = true, Description = "Encrypt and lock files" };
@@ -63,11 +65,13 @@ public sealed partial class MainWindow
         password.UseSystemPasswordChar = true; password.PlaceholderText = "Enter password";
         password.AccessibleName = "Password";
         passwordPanel = new PasswordPanel(password);
-        protectionCard.Controls.AddRange(new Control[] { status, detail, passwordLabel, passwordPanel, unlock });
+        protectionCard.Controls.AddRange(new Control[] { status, detail, passwordLabel, passwordPanel, unlock, helloUnlock, helloManage });
         Setup(protect, "Lock existing folder", ProtectFolder);
         Setup(create, "Create vault", CreateVault);
         Setup(select, "Open folderlock", SelectVault);
         Setup(unlock, "Unlock", UnlockPassword);
+        Setup(helloUnlock, "Unlock with Windows Hello", async () => { await UnlockWithHello(); });
+        Setup(helloManage, "Set up Windows Hello", ManageWindowsHello);
         Setup(open, "Open files", () => { Process.Start(new ProcessStartInfo(OpenPath) { UseShellExecute = true }); return Task.CompletedTask; });
         Setup(add, "Import folder", ImportFolder);
         Setup(lockButton, "Lock folder", LockVault);
@@ -81,6 +85,7 @@ public sealed partial class MainWindow
         status.TextChanged += (_, _) => hints.SetToolTip(status, status.Text);
         protect.TabIndex = 0; create.TabIndex = 1; select.TabIndex = 2; protectionCard.TabIndex = 3;
         passwordPanel.TabIndex = 0; password.TabIndex = 0; unlock.TabIndex = 1;
+        helloUnlock.TabIndex = 2; helloManage.TabIndex = 3;
         open.TabIndex = 4; add.TabIndex = 5; lockButton.TabIndex = 6;
         removeProtection.TabIndex = 7;
         password.KeyDown += async (_, e) =>
@@ -123,7 +128,7 @@ public sealed partial class MainWindow
                 if (designFonts.TryGetValue(control, out var old) && Math.Abs(old.Size - pixels) < .1f && old.Bold == bold) return;
                 var font = Design.Font(pixels, bold); control.Font = font; designFonts[control] = font; old?.Dispose();
             }
-            foreach (var button in new[] { protect, create, select, unlock, open, add, lockButton, removeProtection })
+            foreach (var button in new[] { protect, create, select, unlock, helloUnlock, helloManage, open, add, lockButton, removeProtection })
             {
                 button.ScaleFactor = s; SetFont(button, 14, button.ActionTile); button.Invalidate();
             }
@@ -135,28 +140,40 @@ public sealed partial class MainWindow
             Place(selectionLabel, left, 158, width - 192, 20);
             statusBadge.ScaleFactor = s; SetFont(statusBadge, 11, true);
             Place(statusBadge, left + width - 184, 154, 184, 28);
-            protectionCard.ScaleFactor = s; Place(protectionCard, left, 190, width, 192);
+            float cardHeight = width < 600 ? 276 : 234;
+            protectionCard.ScaleFactor = s; Place(protectionCard, left, 190, width, cardHeight);
             SetFont(status, 18, true); Place(status, 80, 20, width - 104, 28);
             SetFont(detail, 13); Place(detail, 80, 50, width - 104, 24);
             Place(passwordLabel, 24, 104, width - 48, 20);
             passwordPanel.ScaleFactor = s; SetFont(password, 14);
             Place(passwordPanel, 24, 132, width - 204, 40); passwordPanel.PerformLayout();
             Place(unlock, width - 168, 132, 144, 40);
-            Place(actionsLabel, left, 406, width, 20);
+            if (width < 600)
+            {
+                Place(helloUnlock, 24, 184, width - 48, 34);
+                Place(helloManage, 24, 226, width - 48, 34);
+            }
+            else
+            {
+                Place(helloUnlock, 24, 184, 264, 34);
+                Place(helloManage, 300, 184, 232, 34);
+            }
+            float actionsY = 190 + cardHeight + 24, tilesY = actionsY + 32;
+            Place(actionsLabel, left, actionsY, width, 20);
             // Stack action cards on narrow windows so their labels and descriptions remain legible.
             float noticeY;
             if (width < 760)
             {
-                Place(open, left, 438, width, 76); Place(add, left, 522, width, 76); Place(lockButton, left, 606, width, 76);
-                Place(removeProtection, left, 706, 190, 34);
-                noticeY = 760;
+                Place(open, left, tilesY, width, 76); Place(add, left, tilesY + 84, width, 76); Place(lockButton, left, tilesY + 168, width, 76);
+                Place(removeProtection, left, tilesY + 268, 190, 34);
+                noticeY = tilesY + 322;
             }
             else
             {
                 float tile = (width - 24) / 3;
-                Place(open, left, 438, tile, 80); Place(add, left + tile + 12, 438, tile, 80); Place(lockButton, left + 2 * (tile + 12), 438, tile, 80);
-                Place(removeProtection, left, 534, 190, 34);
-                noticeY = 588;
+                Place(open, left, tilesY, tile, 80); Place(add, left + tile + 12, tilesY, tile, 80); Place(lockButton, left + 2 * (tile + 12), tilesY, tile, 80);
+                Place(removeProtection, left, tilesY + 96, 190, 34);
+                noticeY = tilesY + 150;
             }
             notice.ScaleFactor = s;
             int noticeHeight = notice.GetPreferredSize(new Size(Px(width * s), 0)).Height;

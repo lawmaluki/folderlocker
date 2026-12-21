@@ -1,6 +1,6 @@
 # Folderlock
 
-A Windows desktop development prototype for encrypted folder vaults and existing-folder protection, built with C#, .NET 10 and Windows Forms. Windows 11 is the initial target. Windows Hello unlock is intentionally disabled because its prior implementation did not protect keys from other software running as the same user.
+A Windows desktop development prototype for encrypted folder vaults and existing-folder protection, built with C#, .NET 10 and Windows Forms. Windows 11 is the initial target. Optional Windows Hello unlock uses a platform-authenticator encryption secret; the vault password remains the fallback. See [WINDOWS_HELLO.md](WINDOWS_HELLO.md) for compatibility and testing limits.
 
 **Status:** Development prototype, not independently security-audited. The .NET 10 Windows application builds, and executable checks cover the encryption/storage core and existing-folder protection. Broader device/failure testing remains outstanding. Use disposable test files and independent backups. The app is not signed.
 
@@ -28,6 +28,10 @@ folder at its original location. Use **Lock folder** after editing. On later run
 choose **Open .folderlock** to select the encrypted sibling.
 
 Numeric-only passwords, including Unicode numbers, are not accepted for new vaults.
+For optional Windows PIN, face or fingerprint unlock, choose **Set up Windows
+Hello**, confirm the vault password and complete Windows verification. Hello
+setup is per vault on this PC and requires a compatible encryption-capable
+provider. It does not add a separate short vault PIN.
 Prefer a generated password (available in the setup dialog) or several randomly chosen words.
 The minimum counts Unicode scalar values; input is capped at 1,024 UTF-16 code units. The whole encrypted sibling must be
 retained. There is no forgotten-credential reset.
@@ -107,7 +111,7 @@ New vaults and newly restored plaintext staging directories require a local NTFS
 
 ## Same-account threat boundary
 
-Windows Hello convenience unlock was removed because its DPAPI-protected key could be decrypted by other software running as the same Windows user. Startup removes recognizable completed `<vault-id>.key` caches and interrupted `<vault-id>.key.tmp-<guid>` writes; access failures stop startup, and unrelated names are preserved. A session/user-scoped mutex prevents cooperating new versions running together. The older process-name check is only a migration guardrail: renamed or subsequently launched old binaries need not cooperate. Close old builds and migrate any Hello-enabled, PIN-protected or weak-password vault to fresh protection. Deleting caches cannot revoke copies or guarantee secure erasure.
+The old DPAPI-based Windows Hello convenience unlock was removed because its cached key did not enforce a Hello prompt. Its recognized completed `<vault-id>.key` files and interrupted `<vault-id>.key.tmp-<guid>` writes are still removed at startup; access failures stop startup, and unrelated names are preserved. New optional Hello enrollment uses Windows WebAuthn PRF with required user verification and an encrypted envelope in a separate `HelloPasskeys` directory. Unsupported providers retain password-only access. A session/user-scoped mutex prevents cooperating new versions running together. The older process-name check remains a migration guardrail: renamed or subsequently launched old binaries need not cooperate. Close old builds and migrate vaults exposed through old Hello caches, PIN-only credentials or weak passwords to fresh protection. Deleting old caches cannot revoke copies or guarantee secure erasure.
 
 After a successful lock, the known working and cleanup copies have been removed and the app clears its owned key buffers. Key unwrapping uses a fixed 32-byte destination; bounded plaintext metadata buffers are wiped when disposed, including on failure. No key cache is written. This reduces avoidable copies, but managed credential strings, OS buffers, memory dumps and previously copied secrets cannot be guaranteed erased. Use a unique, high-entropy password: copied vaults can be attacked offline without app rate limits. The app cannot defend against same-account password/key capture, programs reading opened files, administrators, a compromised OS, or recovery of deleted plaintext and snapshots.
 
@@ -125,6 +129,7 @@ After a successful lock, the known working and cleanup copies have been removed 
 ## Known limits before production
 
 - No independent security audit, signed installer, password rotation, recovery key, idle/session-lock automation, tray mode or mounted drive integration yet.
+- Optional Windows Hello requires a compatible verified PRF-capable platform credential. A real PIN/fingerprint/face test is still pending; automated checks use a fake authenticator. Keep the vault password for fallback and other computers.
 - Close editors before locking. Concurrent writers are unsupported. Hash checks catch many changes, but this prototype does not provide an atomic filesystem snapshot or protection against malicious local races.
 - The app does not defend against malware/admin access on an unlocked computer, same-account malware while files are open, keyloggers, memory dumps, plaintext application caches, swap/hibernation files or recoverable deleted blocks. It does not provide secure erasure. Operating-system full-disk encryption addresses a different part of this threat model.
 - Reparse points, symlinks, junctions and cloud placeholders are rejected. Use ordinary local folders. Version-3 vaults preserve supported named file data streams; directory streams remain rejected. Original ACLs, timestamps, hard-link relationships and other filesystem metadata are not preserved. Version-1/version-2 vaults reject named file streams instead of silently discarding them.

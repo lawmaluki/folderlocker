@@ -5,4 +5,10 @@
   <ItemGroup><Compile Include="../AlternateStreams.cs" Link="AlternateStreams.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../FolderStatus.cs" Link="FolderStatus.cs" /><Compile Include="../ExplorerIndicator.cs" Link="ExplorerIndicator.cs" /></ItemGroup>
   <ItemGroup><Content Include="../Assets/Folderlock-*.ico" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../HelloKeyStore.cs" Link="HelloKeyStore.cs" />
+    <Compile Include="../WindowsHelloAuthenticator.cs" Link="WindowsHelloAuthenticator.cs" />
+    <PackageReference Include="DSInternals.Win32.WebAuthn" Version="3.4.0" />
+    <PackageReference Include="System.Formats.Cbor" Version="10.0.16" />
+  </ItemGroup>
 </Project>

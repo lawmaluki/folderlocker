@@ -186,6 +186,8 @@ public sealed partial class MainWindow : Form
         protectionCard.StateColor = busy ? Design.Blue : lastError != null ? Design.Error
             : unlocked || leftovers || !loaded && releasedPath != null ? Design.Amber : lockVerified ? Design.Success : Design.Blue;
         protectionCard.Invalidate();
+        RefreshHelloControls();
+        if (HelloEnrolled) notice.Text += "\n\nWindows Hello is configured for this vault on this PC. The vault password remains the fallback.";
         ApplyFolderStatus();
         if (indicatorWarning != null)
             notice.Text += "\n\nEXPLORER INDICATOR: " + indicatorWarning + " The icon may be out of date; use this window's result. Choose Create shortcut in the compact dialog to retry.";

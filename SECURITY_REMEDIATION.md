@@ -1,5 +1,13 @@
 **Security remediation — 13 December 2026**
 
+**Current-source addition:** optional Windows Hello has been reintroduced with
+required platform-authenticator verification and PRF-based encrypted key
+envelopes, replacing the old DPAPI-cache design. The historical findings and
+migration advice below still apply to old caches and copied keys. See
+[WINDOWS_HELLO.md](Folderlock/WINDOWS_HELLO.md) for the new implementation,
+compatibility, and the distinction between automated checks and pending real
+biometric/PIN validation. This addition is not an independent security audit.
+
 This implements the priority recommendations from [the original review](SECURITY_REVIEW.md).
 The original report describes the pre-fix working tree; it is retained as historical
 evidence. The application remains a development prototype, not independently audited.

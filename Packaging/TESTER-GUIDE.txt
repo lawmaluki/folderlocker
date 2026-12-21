@@ -1,8 +1,8 @@
 FOLDERLOCK TEST PREVIEW
-Version: 0.2.0-preview.2
+Version: 0.2.0-preview.4
 
 INSTALL
-Run Folderlock-Setup-0.2.0-preview.2-win-x64.exe on Windows 11 22H2 or newer.
+Run Folderlock-Setup-0.2.0-preview.4-win-x64.exe on Windows 11 22H2 or newer.
 This package contains the required .NET runtime; no SDK or separate runtime install
 is needed. Installation is per Windows user. Explorer integration is optional.
 On the installer's additional tasks page, leave "Add Folderlock to File Explorer"
@@ -33,6 +33,16 @@ FIRST TEST - USE DISPOSABLE FILES
    the app, while retaining the final encrypted backup. For separate vaults choose
    a new output folder. Existing output folders are never overwritten.
 
+OPTIONAL WINDOWS HELLO
+Use a disposable version-3 vault. Choose Set up Windows Hello and confirm the
+VAULT password. Approve Windows' own prompts (setup can ask twice), then lock and
+try Unlock with Windows Hello. Windows chooses an available Windows PIN, face or
+fingerprint method. A compatible PRF-capable provider is required; setup refuses
+unsupported providers instead of caching a directly usable key. Keep the vault
+password and test it separately as fallback. Canceling Hello must not restore files.
+This is a new test feature: a real PIN/biometric enrollment-and-unlock test still
+requires a tester's participation. Automated tests use a fake authenticator.
+
 WHAT TO KEEP
 Keep the complete .folderlock directory, your password, all recovery copies and
 your independent backup. The padlock icon is only a shortcut, not proof of a lock.
@@ -49,11 +59,13 @@ REPORT A PROBLEM
 Send the app version above, Windows version/CPU architecture, the exact steps,
 expected result and actual result. Include the exact error text or a screenshot
 with private paths/details hidden. Say whether the original folder, vault and any
-recovery copy still exist. Never send your password, keys or personal vault files.
+recovery copy still exist. Never send your password, Windows PIN, keys, biometric
+images, Hello enrollment records or personal vault files.
 Diagnostic logs may contain local paths; review/redact them before sharing:
 %LOCALAPPDATA%\Folderlock\Diagnostics\errors.log
 
 TEST STATUS
-The source passed 285 executable checks before packaging. Installer validation is
-recorded in the accompanying BUILD-MANIFEST.json / INSTALLER-VERIFICATION.txt.
+The recorded source check counts and scope are in Folderlock/TESTING.md in the
+repository. Installer validation is recorded in the accompanying
+BUILD-MANIFEST.json / INSTALLER-VERIFICATION.txt when lifecycle checks are complete.
 This is a prototype, not a security audit or a guarantee against same-account malware.

@@ -47,6 +47,14 @@ internal static class Program
             Render(credentials, Path.Combine(output, "02-password.png"));
         }
 
+        Type helloDialogType = typeof(MainWindow).Assembly.GetType("Folderlock.HelloSetupDialog", true)!;
+        using (var hello = (Form)Activator.CreateInstance(helloDialogType, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+            binder: null, args: new object[] { false }, culture: null)!)
+        {
+            hello.FormBorderStyle = FormBorderStyle.None;
+            Render(hello, Path.Combine(output, "02b-hello-setup.png"));
+        }
+
         ProtectedFolder folder = ProtectedFolder.Prepare(sample, secret);
         try
         {

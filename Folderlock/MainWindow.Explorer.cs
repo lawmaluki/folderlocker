@@ -69,7 +69,14 @@ public sealed partial class MainWindow
                 try { await Run(RemoveProtection, "Remove protection"); }
                 finally { password.Clear(); }
                 return vault == null && releasedPath != null;
-            });
+            },
+            async () =>
+            {
+                bool success = false;
+                await Run(async () => { success = await UnlockWithHello(); }, "Unlock with Windows Hello");
+                return success && key != null && HasOpenFiles && lastError == null;
+            },
+            async () => await Run(ManageWindowsHello, "Windows Hello setup"));
         dialog.ShowDialog(this);
         await RefreshState();
     }

@@ -39,6 +39,13 @@ Folderlock command. Reopen the menu after enabling the integration.
    in the compact dialog. **Back to dashboard** leaves the session open; closing
    Folderlock itself still offers to lock before exiting.
 
+The compact dialog also offers **Set up Windows Hello** and **Unlock with Windows
+Hello**. Setup confirms the vault password before Windows' own verification;
+later unlocks use the available Windows PIN, face or fingerprint method. The
+password remains the fallback. Compatible encryption-secret support is required;
+see [WINDOWS_HELLO.md](WINDOWS_HELLO.md). Neither selection nor startup triggers a
+Hello prompt automatically.
+
 The encrypted folder and its shortcut now have colored status icons: a green
 closed padlock after a verified lock, an amber open padlock while unlocked, a
 warning triangle during work or after a problem, and a question mark when not

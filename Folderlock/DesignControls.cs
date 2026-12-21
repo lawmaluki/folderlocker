@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace Folderlock;
 
-internal enum AppGlyph { None, FolderLock, Plus, Folder, FolderFilled, Upload, Lock, Unlock, Refresh, Eye, EyeOpen, Shield, Info, Warning, ChevronRight }
+internal enum AppGlyph { None, FolderLock, Plus, Folder, FolderFilled, Upload, Lock, Unlock, Refresh, Eye, EyeOpen, Shield, Info, Warning, ChevronRight, Fingerprint }
 
 internal sealed class FolderStatusBadge : Control
 {
@@ -111,7 +111,7 @@ internal static class Design
             AppGlyph.Plus => "\uE710", AppGlyph.Folder => "\uE8B7", AppGlyph.FolderFilled => "\uE838",
             AppGlyph.Upload => "\uE898", AppGlyph.Refresh => "\uE72C", AppGlyph.Eye => "\uED1A",
             AppGlyph.EyeOpen => "\uE890", AppGlyph.Shield => "\uEA18", AppGlyph.Info => "\uE946",
-            AppGlyph.Warning => "\uE7BA", AppGlyph.ChevronRight => "\uE76C", _ => ""
+            AppGlyph.Warning => "\uE7BA", AppGlyph.ChevronRight => "\uE76C", AppGlyph.Fingerprint => "\uE928", _ => ""
         };
         if (value.Length == 0) return;
         using var font = new Font(IconFamily, bounds.Height * .88f, FontStyle.Regular, GraphicsUnit.Pixel);

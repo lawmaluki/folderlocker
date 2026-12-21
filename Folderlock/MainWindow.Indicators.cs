@@ -64,7 +64,8 @@ public sealed partial class MainWindow
         if (vault == null) return new QuickVaultState(releasedPath!, false, false, false, null, false, true);
         FolderStatus state = CurrentFolderStatus(includeBusy: false);
         return new QuickVaultState(vault.Root, key != null, key != null && HasOpenFiles, lockVerified, lastError,
-            state == FolderStatus.Attention, Indicator: state);
+            state == FolderStatus.Attention, Indicator: state, HelloEnrolled: HelloEnrolled,
+            HelloAvailable: helloAvailability.Available, HelloSetupAllowed: vault.Header.Version == 3);
     }
 
     private void PublishExplorerIndicator(FolderStatus state, bool force = false)

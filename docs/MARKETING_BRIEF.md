@@ -95,5 +95,9 @@ active users from downloads or invent testimonials.
 Public copy must retain the distinction between locked and open files and the
 current preview status. Claims such as “unhackable,” “protects every folder,”
 “malware-proof,” “independently audited,” or “guaranteed recovery” are unsupported.
-Do not advertise PIN-only protection, Windows Hello unlock, automatic locking,
-cloud backup, or team features as currently available.
+The updated test source adds optional Windows Hello PIN/face/fingerprint unlock
+for compatible providers after password-confirmed enrollment on that PC. Real
+hardware verification is still pending; do not present it as available on every
+Windows computer or in earlier installers. See [the Hello implementation and
+test scope](../Folderlock/WINDOWS_HELLO.md). Separate PIN-only vault protection,
+automatic locking, cloud backup and team features are not implemented.

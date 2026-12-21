@@ -1,8 +1,8 @@
 #ifndef AppVersion
-  #define AppVersion "0.2.0-preview.2"
+  #define AppVersion "0.2.0-preview.4"
 #endif
 #ifndef FileVersion
-  #define FileVersion "0.2.0.2"
+  #define FileVersion "0.2.0.4"
 #endif
 #ifndef PayloadDir
   #error PayloadDir must identify the self-contained publish directory

@@ -1,6 +1,6 @@
 # Folderlock: privacy and local file processing
 
-**Current-source documentation - 15 December 2026**
+**Current-source documentation**
 
 ## 1. Does Folderlock read my files?
 
@@ -69,6 +69,7 @@ accessible. Future edits are not automatically added to the retained backup.
 | Padlock shortcut | App executable and vault paths, icon location and description; no embedded password, encryption key or file contents |
 | Explorer registry entry | Installed app path and command template, label, icon and ownership marker; no file contents or credentials |
 | Local diagnostics | Action timestamps, action names and exception details, potentially including file/folder paths and stack traces |
+| Optional `HelloPasskeys\<vault-id>-<header-fingerprint>.json` enrollment | Local credential identifier, PRF input, header/vault binding and encrypted data-key envelope; no PIN, biometric template or plaintext data key |
 
 The encrypted manifest protects file/stream names and hashes inside the vault.
 Some outer metadata remains visible, including the vault directory name, encrypted
@@ -134,12 +135,29 @@ New vaults use a random data key protected by password-based key wrapping. The a
 keeps working keys in memory during an open session, clears owned key buffers on
 relevant completion/failure paths, and clears consumed password fields. Managed
 strings, OS buffers, old memory copies and crash dumps are not guaranteed erased.
-The reviewed app does not write a new reusable unlock-key cache.
+The app does not write a plaintext or directly usable unlock-key cache. Optional
+Windows Hello enrollment writes an encrypted envelope that requires an
+authenticator-released PRF secret after Windows user verification.
 
-Windows Hello convenience unlock was removed from this app. Startup removes
-recognized completed and interrupted legacy key-cache files. This local cleanup
-does not revoke keys copied earlier or guarantee secure erasure. A forgotten vault
-password cannot be reset to recover encrypted contents.
+The old DPAPI-based Hello cache was removed. Startup still removes recognized
+completed and interrupted legacy cache files; the new `HelloPasskeys` directory
+is separate. This local cleanup does not revoke keys copied earlier or guarantee
+secure erasure. A forgotten vault password cannot be reset to recover contents.
+
+New optional Hello setup confirms the vault password, then asks Windows to create
+and verify a local platform credential. Windows manages its PIN, face and
+fingerprint interaction; the app receives neither PIN nor biometric templates.
+Credential display names use a shortened vault identifier rather than folder
+names or file contents. The app uses a native local relying-party namespace,
+`folden.local`, without making a network request to it or running an authentication
+server. Windows' own credential services and policies remain outside this app.
+
+The active enrollment, encrypted temporary records and preserved `.previous-`
+records can remain in local app-data. Forgetting Hello removes the active record;
+it does not guarantee revocation of copied records or remove OS passkeys. No
+automatic enrollment-record upload is added. Password access remains available
+when the device, provider or enrollment cannot support Hello. See
+[WINDOWS_HELLO.md](WINDOWS_HELLO.md) for setup, storage and hardware-testing limits.
 
 Earlier encrypted snapshots are retained and can contain older or deleted file
 versions. Automatic snapshot retention management is not implemented. Failed

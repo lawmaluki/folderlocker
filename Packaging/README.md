@@ -1,6 +1,6 @@
 # Shareable Windows test installer
 
-`Folderlock-Setup-0.2.0-preview.2-win-x64.exe` includes a menu-enabling repair launcher
+The previously published `Folderlock-Setup-0.2.0-preview.2-win-x64.exe` includes a menu-enabling repair launcher
 and a Start menu shortcut. The first packaged preview was `0.2.0-preview.1`.
 It targets Windows 11 build 22621 (22H2) or newer with x64 execution support.
 The app and .NET 10 desktop runtime are bundled: testers do not need the SDK or a

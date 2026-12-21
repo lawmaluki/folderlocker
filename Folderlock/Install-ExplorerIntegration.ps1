@@ -18,14 +18,17 @@ if (Test-Path -LiteralPath $registryPath) {
 }
 $running = @(Get-Process Folderlock -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable })
 if ($running.Count -gt 0) { throw 'Close the installed Folderlock normally before updating Explorer integration.' }
-$output = Join-Path $PSScriptRoot 'bin\ExplorerInstall'
+$output = Join-Path $PSScriptRoot ('bin\ExplorerInstall\' + [Guid]::NewGuid().ToString('N'))
 & $sdk publish (Join-Path $PSScriptRoot 'Folderlock.csproj') -c Release --self-contained false --nologo -o $output
 if ($LASTEXITCODE -ne 0) { throw 'Build failed. Explorer registration was not changed.' }
 New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
 Set-Content -LiteralPath $installMarker -Value $owner -Encoding ASCII
 # Publish output contains only app binaries and assets; vaults are never copied or removed here.
-Get-ChildItem -LiteralPath $output -File | Where-Object { $_.Extension -in '.exe', '.dll', '.json', '.ico', '.pdb' } | ForEach-Object {
-    Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $installDirectory $_.Name) -Force
+Get-ChildItem -LiteralPath $output -File -Recurse | Where-Object { $_.Extension -in '.exe', '.dll', '.json', '.ico', '.pdb', '.txt', '.md' } | ForEach-Object {
+    $relative = $_.FullName.Substring($output.TrimEnd('\').Length + 1)
+    $destination = Join-Path $installDirectory $relative
+    New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
+    Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
 }
 New-Item -Path $registryPath -Force | Out-Null
 New-ItemProperty -LiteralPath $registryPath -Name FolderlockOwner -Value $owner -PropertyType String -Force | Out-Null

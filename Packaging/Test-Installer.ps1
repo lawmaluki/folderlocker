@@ -1,4 +1,4 @@
-param([string]$Version = '0.2.0-preview.2', [switch]$IsolatedAppId, [string]$PayloadDir)
+param([string]$Version = '0.2.0-preview.4', [switch]$IsolatedAppId, [string]$PayloadDir)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $artifactRoot = Join-Path $projectRoot 'artifacts\installer'

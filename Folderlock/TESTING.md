@@ -1,6 +1,47 @@
 # Try existing-folder protection
 
-## Folder status indicators — current source
+## Windows Hello — current source
+
+Optional Windows Hello uses a password-confirmed, device-local PRF enrollment and
+keeps password unlock independent. It adds no separate vault PIN or DPAPI key
+cache. The dashboard and compact dialog support setup, Hello unlock, and
+password-confirmed forgetting. See [WINDOWS_HELLO.md](WINDOWS_HELLO.md).
+
+The executable checks cover **373 cases**: the prior 320 checks plus **53 Hello
+checks**. Hello checks use a fake authenticator with real envelope encryption and
+production vault restoration, covering password confirmation, cancellation,
+unsupported/missing secrets, response policy, CBOR compatibility, metadata/header
+binding, different-header enrollment isolation, tampering, buffer cleanup,
+password fallback, old-cache cleanup, and enrollment removal. They do not request
+or validate the user's real PIN, fingerprint or face.
+
+The noninteractive Windows capability probe reports a platform authenticator and
+WebAuthn API 9 on the development PC. The dashboard smoke capture still passes its
+17 workflow assertions; new Hello controls and the setup dialog were rendered and
+inspected offscreen. This is not a real biometric enrollment test.
+
+The desktop build passes with zero warnings/errors. The WebAuthn wrapper is pinned
+to 3.4.0 and CBOR to patched 10.0.16; NuGet's current-source advisory check reports
+no vulnerable packages. Third-party notices are included in the build. The source
+Explorer installer now copies nested runtime dependencies from a fresh publish
+directory.
+
+```powershell
+dotnet run --project Folderlock/Tests/Folderlock.Tests.csproj -c Release -- --hello-tests
+```
+
+A local preview.4 installer is prepared for device testing. Real Hello setup,
+PIN/face/fingerprint unlock, and per-device provider compatibility require manual
+verification. The earlier installer checkpoints below are historical records.
+
+The final preview.4 payload passed **16 installer lifecycle checks** with the
+isolated test AppId: fresh installation, installed hashes, bundled-runtime/control
+startup, update, Explorer options, ownership guards, running-app guards, uninstall
+and preservation of synthetic vault/recovery files. The real installation was
+retained and its Explorer registration restored. The packaged dependency and
+license-notice hashes also passed. No real Windows Hello gesture was requested.
+
+## Folder status indicators — previous checkpoint
 
 The desktop Release build passes with **zero warnings and errors**. The complete
 executable suite passes **320 checks**: 62 core, 44 existing-folder, 63 security,
