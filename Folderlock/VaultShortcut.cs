@@ -7,7 +7,7 @@ namespace Folderlock;
 internal static class VaultShortcut
 {
     // The link is a navigation aid, never a certificate of lock state or a source of keys.
-    internal static string Create(string vaultPath, string executable)
+    internal static string Create(string vaultPath, string executable, string? statusIcon = null, string? statusDescription = null)
     {
         vaultPath = LaunchRequest.NormalizePath(vaultPath);
         executable = LaunchRequest.NormalizePath(executable);
@@ -20,27 +20,44 @@ internal static class VaultShortcut
         string label = Path.GetFileName(vaultPath);
         if (label.EndsWith(".folderlock", StringComparison.OrdinalIgnoreCase)) label = label[..^11];
         string arguments = "--open \"" + vaultPath + "\"";
-        string destination = Path.Combine(parent, label + " — Folderlock.lnk");
+        string[] destinations = { Path.Combine(parent, label + " — Folderlock.lnk"), Path.Combine(parent, label + " — Folderlock status.lnk") };
         string temporary = Path.Combine(parent, ".Folderlock-link-" + Guid.NewGuid().ToString("N") + ".lnk");
+        string icon = statusIcon ?? Path.Combine(Path.GetDirectoryName(executable)!, "Folderlock.ico");
+        if (!File.Exists(icon)) icon = executable;
+        string description = statusDescription ?? ShellShortcut.LegacyDescription;
         try
         {
-            if (File.Exists(destination) && (File.GetAttributes(destination) & FileAttributes.ReparsePoint) == 0)
+            foreach (string destination in destinations)
             {
-                try
+                if (File.Exists(destination) && (File.GetAttributes(destination) & FileAttributes.ReparsePoint) == 0)
                 {
-                    var existing = ShellShortcut.Read(destination);
-                    if (string.Equals(existing.Target, executable, StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(existing.Arguments, arguments, StringComparison.Ordinal)) return destination;
+                    try
+                    {
+                        var existing = ShellShortcut.Read(destination);
+                        if (string.Equals(existing.Target, executable, StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(existing.Arguments, arguments, StringComparison.Ordinal))
+                        {
+                            if (statusIcon == null || existing.Icon == icon && existing.Description == description) return destination;
+                            if (existing.Description == ShellShortcut.LegacyDescription
+                                || existing.Description.StartsWith(ExplorerIndicator.ShortcutOwner, StringComparison.Ordinal))
+                            {
+                                ShellShortcut.Write(temporary, executable, arguments, icon, description);
+                                File.Move(temporary, destination, overwrite: true);
+                                ExplorerIndicator.Notify(destination);
+                                return destination;
+                            }
+                        }
+                    }
+                    catch (COMException) { /* Preserve unrelated or damaged shortcuts. */ }
                 }
-                catch (COMException) { /* An unrelated or damaged .lnk is preserved below. */ }
+                // The fixed fallback avoids accumulating a new link on every status change.
+                if (File.Exists(destination) || Directory.Exists(destination)) continue;
+                ShellShortcut.Write(temporary, executable, arguments, icon, description);
+                File.Move(temporary, destination); // Do not overwrite a concurrent new file.
+                ExplorerIndicator.Notify(destination);
+                return destination;
             }
-            // Never replace someone else's shortcut, directory or link.
-            if (File.Exists(destination) || Directory.Exists(destination))
-                destination = Path.Combine(parent, label + " — Folderlock-" + Guid.NewGuid().ToString("N")[..8] + ".lnk");
-            string icon = Path.Combine(Path.GetDirectoryName(executable)!, "Folderlock.ico");
-            ShellShortcut.Write(temporary, executable, arguments, File.Exists(icon) ? icon : executable);
-            File.Move(temporary, destination); // No overwrite, even if the destination changes concurrently.
-            return destination;
+            throw new IOException("Both shortcut names are occupied by unrelated items. They were preserved; move them before retrying Create shortcut.");
         }
         finally
         {

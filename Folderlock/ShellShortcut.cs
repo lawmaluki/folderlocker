@@ -7,20 +7,24 @@ namespace Folderlock;
 
 internal static class ShellShortcut
 {
-    internal static (string Target, string Arguments) Read(string path)
+    internal const string LegacyDescription = "Open this vault in Folderlock. The icon does not indicate whether files are currently locked.";
+    internal static (string Target, string Arguments, string Icon, string Description) Read(string path)
     {
         var link = (IShellLinkW)new ShellLink();
         try
         {
             ((IPersistFile)link).Load(path, 0);
             var target = new StringBuilder(32768); var arguments = new StringBuilder(32768);
+            var icon = new StringBuilder(32768); var description = new StringBuilder(1024);
             link.GetPath(target, target.Capacity, IntPtr.Zero, 4); // SLGP_RAWPATH: do not resolve or launch targets.
             link.GetArguments(arguments, arguments.Capacity);
-            return (target.ToString(), arguments.ToString());
+            link.GetIconLocation(icon, icon.Capacity, out _);
+            link.GetDescription(description, description.Capacity);
+            return (target.ToString(), arguments.ToString(), icon.ToString(), description.ToString());
         }
         finally { Marshal.FinalReleaseComObject(link); }
     }
-    internal static void Write(string path, string executable, string arguments, string icon)
+    internal static void Write(string path, string executable, string arguments, string icon, string description = LegacyDescription)
     {
         var link = (IShellLinkW)new ShellLink();
         try
@@ -28,7 +32,7 @@ internal static class ShellShortcut
             link.SetPath(executable); link.SetArguments(arguments);
             link.SetWorkingDirectory(System.IO.Path.GetDirectoryName(executable)!);
             link.SetIconLocation(icon, 0);
-            link.SetDescription("Open this vault in Folderlock. The icon does not indicate whether files are currently locked.");
+            link.SetDescription(description);
             ((IPersistFile)link).Save(path, true);
         }
         finally { Marshal.FinalReleaseComObject(link); }

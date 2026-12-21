@@ -53,8 +53,7 @@ public sealed partial class MainWindow
         }, "Open from Explorer");
         if (!ready || vault == null) return;
         using var dialog = new QuickVaultDialog(
-            () => vault != null ? new QuickVaultState(vault.Root, key != null, key != null && HasOpenFiles, lockVerified, lastError,
-                vault.HasWorkspace || vault.PendingCleanup.Length > 0) : new QuickVaultState(releasedPath!, false, false, false, null, false, true),
+            CurrentQuickState,
             async secret =>
             {
                 password.Text = secret;
@@ -82,6 +81,8 @@ public sealed partial class MainWindow
         if (vault == null) return;
         try
         {
+            PublishExplorerIndicator(CurrentFolderStatus(includeBusy: false), force: true);
+            if (indicatorWarning != null) throw new IOException(indicatorWarning);
             string link = VaultShortcut.Create(vault.Root, Environment.ProcessPath!);
             if (showSuccess) MessageBox.Show(Form.ActiveForm ?? this, "Shortcut ready:\n" + link + "\n\nKeep the entire encrypted directory. The shortcut contains no files or password.", "Folderlock shortcut");
         }

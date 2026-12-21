@@ -11,5 +11,6 @@
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />
     <Content Include="Assets/Folderlock.ico" Link="Folderlock.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets/Folderlock-*.ico" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -26,6 +26,7 @@ public sealed partial class MainWindow
         byte[]? candidate = null;
         try
         {
+            PublishExplorerIndicator(FolderStatus.Working);
             if (key != null) candidate = (byte[])key.Clone();
             else
             {
@@ -37,16 +38,22 @@ public sealed partial class MainWindow
             string path = await Task.Run(() => protectedFolder != null
                 ? protectedFolder.RemoveProtection(candidate)
                 : vault.RemoveProtection(destination!, candidate));
-            // Detach only on verified success. A failure keeps the managed session
-            // and all recovery information available for retry or normal locking.
-            if (key != null) CryptographicOperations.ZeroMemory(key);
-            key = null;
-            vault.Dispose(); vault = null; protectedFolder = null;
-            password.Clear(); lockVerified = false; lastError = null;
-            releasedPath = path; retainedVaultPath = backup;
+            FinishRemoval(path, backup);
             MessageBox.Show(Form.ActiveForm ?? this, "Protection removed. This folder stays accessible when Folderlock closes:\n\n" + path
                 + "\n\nFinal encrypted backup retained at:\n" + backup, "Protection removed", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         finally { if (candidate != null) CryptographicOperations.ZeroMemory(candidate); }
+    }
+
+    private void FinishRemoval(string path, string backup)
+    {
+        // Called only after verified removal. A failed operation keeps the
+        // managed session and its recovery information available.
+        if (key != null) CryptographicOperations.ZeroMemory(key);
+        key = null;
+        PublishExplorerIndicator(FolderStatus.Removed);
+        vault!.Dispose(); vault = null; protectedFolder = null;
+        password.Clear(); lockVerified = false; lastError = null;
+        releasedPath = path; retainedVaultPath = backup;
     }
 }

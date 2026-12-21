@@ -28,6 +28,7 @@ public sealed partial class MainWindow
     private readonly Label title = new() { Text = "Folderlock" };
     private readonly Label subtitle = new() { Text = "Your files, private while locked." };
     private readonly Label selectionLabel = new() { Text = "Selected folder" };
+    private readonly FolderStatusBadge statusBadge = new();
     private readonly Label actionsLabel = new() { Text = "Folder actions" };
     private readonly Label passwordLabel = new() { Text = "Password" };
     private readonly ProtectionPanel protectionCard = new();
@@ -50,7 +51,7 @@ public sealed partial class MainWindow
         StartPosition = FormStartPosition.CenterScreen;
         canvas.Dock = DockStyle.Fill; Controls.Add(canvas); canvas.Controls.Add(surface);
         surface.BackColor = Design.Background;
-        surface.Controls.AddRange(new Control[] { brand, title, subtitle, selectionLabel, actionsLabel, protect, create, select, protectionCard, open, add, lockButton, removeProtection, notice });
+        surface.Controls.AddRange(new Control[] { brand, title, subtitle, selectionLabel, statusBadge, actionsLabel, protect, create, select, protectionCard, open, add, lockButton, removeProtection, notice });
         foreach (var label in new Label[] { title, subtitle, selectionLabel, actionsLabel, passwordLabel, status, detail })
         {
             label.BackColor = Color.Transparent; label.ForeColor = Design.Ink; label.UseMnemonic = false;
@@ -97,6 +98,8 @@ public sealed partial class MainWindow
             try { using var borrowed = Icon.FromHandle(handle); Icon = (Icon)borrowed.Clone(); }
             finally { DestroyIcon(handle); }
         }
+        indicatorTimer.Tick += (_, _) => { if (!busy && !closing && !IsDisposed) ApplyFolderStatus(); };
+        indicatorTimer.Start();
         ResumeLayout(true); LayoutDesign();
     }
 
@@ -129,7 +132,9 @@ public sealed partial class MainWindow
             Place(brand, left, 28, 40, 40); Place(title, left + 56, 20, width - 56, 38);
             Place(subtitle, left + 56, 60, width - 56, 24);
             Place(protect, left, 104, 202, 34); Place(create, left + 210, 104, 144, 34); Place(select, left + 362, 104, 168, 34);
-            Place(selectionLabel, left, 158, width, 20);
+            Place(selectionLabel, left, 158, width - 192, 20);
+            statusBadge.ScaleFactor = s; SetFont(statusBadge, 11, true);
+            Place(statusBadge, left + width - 184, 154, 184, 28);
             protectionCard.ScaleFactor = s; Place(protectionCard, left, 190, width, 192);
             SetFont(status, 18, true); Place(status, 80, 20, width - 104, 28);
             SetFont(detail, 13); Place(detail, 80, 50, width - 104, 24);
@@ -173,7 +178,7 @@ public sealed partial class MainWindow
     }
     protected override void Dispose(bool disposing)
     {
-        if (disposing) requestServer?.Dispose();
+        if (disposing) { indicatorTimer.Stop(); indicatorTimer.Dispose(); requestServer?.Dispose(); }
         base.Dispose(disposing);
         if (!disposing) return;
         hints.Dispose();

@@ -11,6 +11,45 @@ namespace Folderlock;
 
 internal enum AppGlyph { None, FolderLock, Plus, Folder, FolderFilled, Upload, Lock, Unlock, Refresh, Eye, EyeOpen, Shield, Info, Warning, ChevronRight }
 
+internal sealed class FolderStatusBadge : Control
+{
+    private FolderStatus state;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal float ScaleFactor { get; set; } = 1;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal FolderStatus State
+    {
+        get => state;
+        set
+        {
+            if (state == value) return;
+            state = value; Text = FolderStatusDisplay.Label(value);
+            AccessibleName = "Folder status: " + Text;
+            AccessibleDescription = FolderStatusDisplay.Description(value);
+            Invalidate();
+        }
+    }
+    internal FolderStatusBadge()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+        TabStop = false;
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        float s = ScaleFactor;
+        Color color = state == FolderStatus.Locked ? Design.Success : state is FolderStatus.Open or FolderStatus.Attention or FolderStatus.Removed
+            ? Design.Amber : Design.Blue;
+        AppGlyph glyph = state == FolderStatus.Locked ? AppGlyph.Lock : state is FolderStatus.Open or FolderStatus.Removed ? AppGlyph.Unlock
+            : state == FolderStatus.Attention ? AppGlyph.Warning : state == FolderStatus.Working ? AppGlyph.Refresh : AppGlyph.Info;
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        Design.FillRound(e.Graphics, new RectangleF(.5f, .5f, Width - 1, Height - 1), 6*s,
+            Design.Blend(Design.Surface, color, .10f), Design.Blend(Design.Surface, color, .4f));
+        Design.Glyph(e.Graphics, glyph, new RectangleF(10*s, (Height-14*s)/2, 14*s, 14*s), color);
+        TextRenderer.DrawText(e.Graphics, Text, Font, new Rectangle((int)(32*s), 0, Width-(int)(38*s), Height), color,
+            TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+    }
+}
+
 // Fluent tokens shared by the main window, credentials and standard Windows dialogs.
 internal static class Design
 {

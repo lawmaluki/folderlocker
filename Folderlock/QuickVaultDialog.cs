@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace Folderlock;
 
-internal sealed record QuickVaultState(string Path, bool Authenticated, bool Open, bool Verified, string? Error, bool Recovery, bool Removed = false);
+internal sealed record QuickVaultState(string Path, bool Authenticated, bool Open, bool Verified, string? Error, bool Recovery, bool Removed = false, FolderStatus? Indicator = null);
 
 internal sealed class QuickVaultDialog : Form
 {
@@ -16,6 +16,7 @@ internal sealed class QuickVaultDialog : Form
     private readonly DesignButton lockAgain = new() { Text = "Lock again", Glyph = AppGlyph.Lock };
     private readonly DesignButton remove = new() { Text = "Remove protection", Glyph = AppGlyph.Unlock };
     private readonly Func<QuickVaultState> state;
+    private readonly System.Windows.Forms.Timer refreshTimer = new() { Interval = 2000 };
     private bool running;
     internal QuickVaultDialog(Func<QuickVaultState> state, Func<string, Task<bool>> doUnlock, Func<Task> doLock, Action doOpen, Action shortcut, Func<string, Task<bool>> doRemove)
     {
@@ -70,7 +71,8 @@ internal sealed class QuickVaultDialog : Form
             if (completed) { DialogResult = DialogResult.OK; Close(); }
         };
         FormClosing += (_, e) => { if (running) e.Cancel = true; password.Clear(); };
-        Shown += (_, _) => { RefreshState(); if (password.Enabled) password.Focus(); };
+        refreshTimer.Tick += (_, _) => { if (!running && !IsDisposed) RefreshState(); };
+        Shown += (_, _) => { RefreshState(); refreshTimer.Start(); if (password.Enabled) password.Focus(); };
     }
     private void RefreshState()
     {
@@ -81,8 +83,12 @@ internal sealed class QuickVaultDialog : Form
             password.Enabled = unlock.Enabled = open.Enabled = lockAgain.Enabled = remove.Enabled = false;
             return;
         }
-        status.Text = running ? "Working…" : current.Error != null ? "Action needs attention" : current.Open ? "Folder open" : current.Verified ? "Folder locked / verified" : "Unlock your vault";
-        status.ForeColor = current.Error != null ? Design.Error : current.Open || current.Recovery ? Design.Amber : current.Verified ? Design.Success : Design.Ink;
+        FolderStatus visible = running ? FolderStatus.Working : current.Indicator ?? FolderStatusDisplay.Resolve(true, false, current.Authenticated, current.Open, current.Verified,
+            current.Recovery && !current.Open, false, current.Error != null);
+        status.Text = visible == FolderStatus.Working ? "Working…" : visible == FolderStatus.Open ? "UNLOCKED / files accessible"
+            : visible == FolderStatus.Locked ? "LOCKED / verified" : visible == FolderStatus.Attention ? "CHECK FOLDER / not confirmed" : "NOT CHECKED / enter password";
+        status.ForeColor = visible == FolderStatus.Locked ? Design.Success : visible == FolderStatus.Attention ? Design.Error
+            : visible == FolderStatus.Open ? Design.Amber : Design.Ink;
         guidance.Text = current.Error != null ? "The action did not finish. Files may still be accessible. The dashboard retains the full error and recovery guidance."
             : current.Authenticated ? "Open files are readable by programs running as your Windows user. Lock again when you finish. Returning to the dashboard leaves this session open."
             : "Enter your password to restore or recover files. An interrupted session may have left accessible copies. Keep the entire encrypted directory.";
@@ -103,4 +109,5 @@ internal sealed class QuickVaultDialog : Form
         }
     }
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Design.ApplyTitleBar(this); }
+    protected override void Dispose(bool disposing) { if (disposing) refreshTimer.Dispose(); base.Dispose(disposing); }
 }

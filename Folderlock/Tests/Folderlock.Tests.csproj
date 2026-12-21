@@ -3,4 +3,6 @@
   <ItemGroup><Compile Include="../Core.cs" Link="Core.cs" /><Compile Include="../ProtectedFolder.cs" Link="ProtectedFolder.cs" /><Compile Include="../LegacyHelloKeyStore.cs" Link="LegacyHelloKeyStore.cs" /><Compile Include="../SecurityFilesystem.cs" Link="SecurityFilesystem.cs" /><Compile Include="../AppInstance.cs" Link="AppInstance.cs" /><Compile Include="../LaunchRequest.cs" Link="LaunchRequest.cs" /><Compile Include="../InstanceRequests.cs" Link="InstanceRequests.cs" /><Compile Include="../VaultShortcut.cs" Link="VaultShortcut.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../ShellShortcut.cs" Link="ShellShortcut.cs" /><Compile Include="../ExplorerSelection.cs" Link="ExplorerSelection.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../AlternateStreams.cs" Link="AlternateStreams.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../FolderStatus.cs" Link="FolderStatus.cs" /><Compile Include="../ExplorerIndicator.cs" Link="ExplorerIndicator.cs" /></ItemGroup>
+  <ItemGroup><Content Include="../Assets/Folderlock-*.ico" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>

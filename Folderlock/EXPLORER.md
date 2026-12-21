@@ -39,15 +39,21 @@ Folderlock command. Reopen the menu after enabling the integration.
    in the compact dialog. **Back to dashboard** leaves the session open; closing
    Folderlock itself still offers to lock before exiting.
 
-The shortcut is only a pointer. Keep the entire `.folderlock` directory. Its
-padlock icon does not prove that files are currently locked; consult the app's
-verified result. Plaintext remains accessible to same-account programs while
-open. Failures preserve recovery data and remain visible in the dashboard.
+The encrypted folder and its shortcut now have colored status icons: a green
+closed padlock after a verified lock, an amber open padlock while unlocked, a
+warning triangle during work or after a problem, and a question mark when not
+checked in the selected session. These are last-recorded indicators, not live
+proof of protection. Consult the app's text badge and verified result. See
+[folder status indicators](FOLDER_STATUS.md) for the legend and test steps.
+Keep the entire `.folderlock` directory. Plaintext remains accessible to
+same-account programs while open. Failures preserve recovery data and remain
+visible in the dashboard.
 
 To leave the files accessible after closing Folderlock, use **Remove protection**
 in the compact dialog and confirm. It retains a final encrypted backup and ends
 the session. The padlock shortcut continues to open that backup; it does not
-become a shortcut to the released ordinary folder. See
+become a shortcut to the released ordinary folder. Its gray open-padlock icon
+identifies the retained backup after successful removal. See
 [REMOVE_PROTECTION.md](REMOVE_PROTECTION.md).
 
 Right-clicking a `.folderlock` directory opens its compact dialog. Right-clicking

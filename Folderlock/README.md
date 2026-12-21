@@ -14,6 +14,12 @@ then right-click a folder → **Show more options** → **Open / protect with Fo
 New protection creates a padlock shortcut that opens the compact unlock/lock-again
 dialog. See [EXPLORER.md](EXPLORER.md) for the complete workflow and limitations.
 
+**Visible folder status:** the selected-folder badge and compact dialog show
+**LOCKED**, **UNLOCKED**, **CHECK FOLDER**, or **NOT CHECKED**. The encrypted sibling
+and its shortcut have matching status icons. Explorer shows the last recorded
+state; it can be cached or become stale. See [FOLDER_STATUS.md](FOLDER_STATUS.md)
+for the full legend, behavior after a restart, and a disposable-file test.
+
 Choose **Lock existing folder**, select an ordinary local data folder, and set a
 unique password or passphrase of at least 16 characters. The app moves the
 folder into staging within a sibling `YourFolder.folderlock`, encrypts and verifies

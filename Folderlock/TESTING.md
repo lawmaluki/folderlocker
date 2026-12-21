@@ -1,5 +1,41 @@
 # Try existing-folder protection
 
+## Folder status indicators — current source
+
+The desktop Release build passes with **zero warnings and errors**. The complete
+executable suite passes **320 checks**: 62 core, 44 existing-folder, 63 security,
+39 Explorer, **35 folder status**, 47 stream and 30 removal checks.
+
+The new checks cover conservative status precedence, reopening without inferring
+verification from a saved icon, downgraded status for accessible/recovery/missing
+metadata, real Unicode Explorer decoration and shortcut transitions, unchanged
+snapshot metadata, preserved original customization and file edits, retained
+backup labeling, idempotent writes, and preservation of unrelated metadata or
+shortcut-name occupants. Disposable fixtures normalize only their own cosmetic
+attributes before cleanup; no real vault was opened by these tests.
+
+The offscreen dashboard capture tool passes **17 workflow assertions**, including
+matching LOCKED/UNLOCKED/UNPROTECTED badges and Explorer metadata, actual password
+unlock and lock handlers, file-hash restoration, edited-file round trips, and the
+production session-finalization path after removal. The rendered locked/open
+screens were inspected. A native Windows `SHGetFileInfo` query resolved the final
+custom folder icon. Live Explorer repaint timing across Windows configurations
+still needs manual checking; icons are explicitly last-recorded indicators.
+
+```powershell
+dotnet run --project Folderlock/Tests/Folderlock.Tests.csproj -c Release -- --status-tests
+```
+
+See [FOLDER_STATUS.md](FOLDER_STATUS.md) for a disposable-file manual test and the
+meaning of each state. Previously published installers are unchanged.
+
+A local self-contained **0.2.0-preview.3** installer includes all five status
+icons. Its **16 installer lifecycle checks passed** using a separate test AppId
+and the exact packaged payload; the production installation was retained and its
+Explorer registration restored. This local preview includes uncommitted source
+changes and has not been published to GitHub. Packaging emitted NU1900 because
+NuGet vulnerability metadata was unavailable; no advisory scan is claimed.
+
 ## GitHub prerelease preparation — 15 December 2026
 
 Installer lifecycle validation for `0.2.0-preview.2` passed **16 checks** using a

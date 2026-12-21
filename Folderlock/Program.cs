@@ -186,6 +186,9 @@ public sealed partial class MainWindow : Form
         protectionCard.StateColor = busy ? Design.Blue : lastError != null ? Design.Error
             : unlocked || leftovers || !loaded && releasedPath != null ? Design.Amber : lockVerified ? Design.Success : Design.Blue;
         protectionCard.Invalidate();
+        ApplyFolderStatus();
+        if (indicatorWarning != null)
+            notice.Text += "\n\nEXPLORER INDICATOR: " + indicatorWarning + " The icon may be out of date; use this window's result. Choose Create shortcut in the compact dialog to retry.";
         await Task.CompletedTask;
     }
     private async Task ProtectFolder()
@@ -286,6 +289,7 @@ public sealed partial class MainWindow : Form
     }
     private async Task FinishUnlock(byte[] candidate)
     {
+        PublishExplorerIndicator(FolderStatus.Working);
         try
         {
             await Task.Run(() => { if (protectedFolder != null) protectedFolder.Unlock(candidate); else vault!.Unlock(candidate); });
@@ -293,8 +297,9 @@ public sealed partial class MainWindow : Form
             key = candidate;
             lockVerified = false;
             lastError = null;
+            PublishExplorerIndicator(FolderStatus.Open);
         }
-        catch { CryptographicOperations.ZeroMemory(candidate); throw; }
+        catch { PublishExplorerIndicator(FolderStatus.Attention); CryptographicOperations.ZeroMemory(candidate); throw; }
     }
     private async Task ImportFolder()
     {
@@ -321,10 +326,13 @@ public sealed partial class MainWindow : Form
     }
     private async Task LockVault()
     {
-        await Task.Run(() => { if (protectedFolder != null) protectedFolder.Lock(key!); else vault!.Lock(key!); });
+        PublishExplorerIndicator(FolderStatus.Working);
+        try { await Task.Run(() => { if (protectedFolder != null) protectedFolder.Lock(key!); else vault!.Lock(key!); }); }
+        catch { PublishExplorerIndicator(FolderStatus.Attention); throw; }
         CryptographicOperations.ZeroMemory(key!); key = null;
         lockVerified = true;
         lastError = null;
+        PublishExplorerIndicator(FolderStatus.Locked);
     }
     private async void OnClosing(object? sender, FormClosingEventArgs e)
     {

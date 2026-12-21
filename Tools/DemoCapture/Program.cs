@@ -82,13 +82,9 @@ internal static class Program
             string restored = folder.RemoveProtection(dataKey);
             Verify(restored, hashes);
             Require(Directory.Exists(folder.Vault.Root), "Final encrypted backup retained");
-            CryptographicOperations.ZeroMemory(dataKey); dataKey = null;
-            Set(window, "key", null);
             string backup = folder.Vault.Root;
-            folder.Vault.Dispose();
-            Set(window, "vault", null); Set(window, "protectedFolder", null);
-            Set(window, "lockVerified", false);
-            Set(window, "releasedPath", restored); Set(window, "retainedVaultPath", backup);
+            typeof(MainWindow).GetMethod("FinishRemoval", Private)!.Invoke(window, new object[] { restored, backup });
+            dataKey = null;
             Capture(window, output, "07-removed", sample, "Ordinary folder accessible; final encrypted backup retained", true);
         }
         finally
@@ -121,9 +117,23 @@ internal static class Program
     private static void Capture(MainWindow window, string output, string name, string sample, string check, bool encrypted)
     {
         Invoke(window, "RefreshState");
+        string badge = ((Control)Get(window, "statusBadge")!).Text;
+        string? expected = name switch
+        {
+            "03-locked" or "04-unlock" or "06-relocked" => "LOCKED",
+            "05-open" => "UNLOCKED", "07-removed" => "UNPROTECTED", _ => null
+        };
+        if (expected != null)
+        {
+            Require(badge == expected, "Dashboard badge matches " + expected);
+            string root = (Get(window, "vault") as Vault)?.Root ?? (string)Get(window, "retainedVaultPath")!;
+            string suffix = expected == "LOCKED" ? "Locked" : expected == "UNLOCKED" ? "Open" : "Removed";
+            Require(File.ReadAllText(Path.Combine(root, "desktop.ini"), System.Text.Encoding.Unicode).Contains("Folderlock-" + suffix + ".ico"),
+                "Explorer folder indicator matches " + expected);
+        }
         Render(window, Path.Combine(output, name + ".png"));
         Scenes.Add(new { name, check, originalPresent = Directory.Exists(sample), encryptedPresent = encrypted,
-            status = ((Control)Get(window, "status")!).Text,
+            status = ((Control)Get(window, "status")!).Text, badge,
             files = Directory.Exists(sample) ? Directory.GetFiles(sample, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(sample, f)).ToArray() : Array.Empty<string>() });
     }
     private static void Render(Form form, string path)
