@@ -7,6 +7,13 @@ A Windows desktop development prototype for encrypted folder vaults and existing
 For what the app reads locally, where information is stored, and what may appear
 in diagnostic logs, see [Privacy and local file processing](PRIVACY_AND_DATA_HANDLING.md).
 
+**Keyboard shortcuts:** press **F1** or click **Shortcuts (F1)**. Use
+**Ctrl+Shift+U** to focus the password, **Enter** to unlock, **Ctrl+E** to browse
+open files, and **Ctrl+Shift+L** to lock again. On HP keyboards F1 may require
+**Fn+F1**; Ctrl shortcuts do not need Fn. See the complete
+[Windows 11 shortcut reference](KEYBOARD_SHORTCUTS.md). These shortcuts work while
+Folderlock is focused and require the updated build.
+
 ## Lock an existing folder
 
 **From Explorer:** install the per-user menu with `../Install-ExplorerIntegration.cmd`,

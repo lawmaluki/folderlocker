@@ -41,8 +41,15 @@ internal sealed class QuickVaultDialog : Form
         helloManage.SetBounds(288, 302, 248, 36); helloManage.TabIndex = 5;
         remove.SetBounds(24, 350, 190, 36); remove.TabIndex = 6;
         var link = new DesignButton { Text = "Create shortcut", Bounds = new Rectangle(24, 416, 164, 36), TabIndex = 7 };
-        var dashboard = new DesignButton { Text = "Back to dashboard", Bounds = new Rectangle(350, 416, 186, 36), TabIndex = 8, DialogResult = DialogResult.Cancel };
-        Controls.AddRange(new Control[] { status, path, guidance, panel, unlock, open, lockAgain, helloUnlock, helloManage, remove, link, dashboard });
+        var helpButton = new DesignButton { Text = "Shortcuts (F1)", Bounds = new Rectangle(196, 416, 144, 36), TabIndex = 8 };
+        helpButton.Click += (_, _) =>
+        {
+            if (running) return;
+            using var help = new KeyboardShortcutsDialog(true);
+            help.ShowDialog(this);
+        };
+        var dashboard = new DesignButton { Text = "Back to dashboard", Bounds = new Rectangle(350, 416, 186, 36), TabIndex = 9, DialogResult = DialogResult.Cancel };
+        Controls.AddRange(new Control[] { status, path, guidance, panel, unlock, open, lockAgain, helloUnlock, helloManage, remove, link, helpButton, dashboard });
         CancelButton = dashboard; AcceptButton = unlock;
         async Task Execute(Func<Task> action)
         {
@@ -86,6 +93,15 @@ internal sealed class QuickVaultDialog : Form
         refreshTimer.Tick += (_, _) => { if (!running && !IsDisposed) RefreshState(); };
         Shown += (_, _) => { RefreshState(); refreshTimer.Start(); if (password.Enabled) password.Focus(); };
     }
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
+        KeyboardShortcuts.Process(this, keyData, running, action => action switch
+        {
+            KeyboardAction.Password => password,
+            KeyboardAction.Open => open,
+            KeyboardAction.Lock => lockAgain,
+            KeyboardAction.Hello => helloUnlock,
+            _ => null
+        }) || base.ProcessCmdKey(ref msg, keyData);
     private void RefreshState()
     {
         QuickVaultState current = state();

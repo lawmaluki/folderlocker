@@ -23,6 +23,7 @@ public sealed partial class MainWindow
     private readonly DesignButton add = new() { Glyph = AppGlyph.Upload, ActionTile = true, Description = "Copy files into this vault" };
     private readonly DesignButton lockButton = new() { Glyph = AppGlyph.Lock, ActionTile = true, Description = "Encrypt and lock files" };
     private readonly DesignButton removeProtection = new() { Glyph = AppGlyph.Unlock };
+    private readonly DesignButton keyboardHelp = new() { Text = "Shortcuts (F1)", Glyph = AppGlyph.Info };
     private readonly TextBox password = new();
     private readonly AppCanvas canvas = new();
     private readonly Panel surface = new();
@@ -53,7 +54,7 @@ public sealed partial class MainWindow
         StartPosition = FormStartPosition.CenterScreen;
         canvas.Dock = DockStyle.Fill; Controls.Add(canvas); canvas.Controls.Add(surface);
         surface.BackColor = Design.Background;
-        surface.Controls.AddRange(new Control[] { brand, title, subtitle, selectionLabel, statusBadge, actionsLabel, protect, create, select, protectionCard, open, add, lockButton, removeProtection, notice });
+        surface.Controls.AddRange(new Control[] { brand, title, subtitle, selectionLabel, statusBadge, actionsLabel, protect, create, select, protectionCard, open, add, lockButton, removeProtection, keyboardHelp, notice });
         foreach (var label in new Label[] { title, subtitle, selectionLabel, actionsLabel, passwordLabel, status, detail })
         {
             label.BackColor = Color.Transparent; label.ForeColor = Design.Ink; label.UseMnemonic = false;
@@ -76,10 +77,21 @@ public sealed partial class MainWindow
         Setup(add, "Import folder", ImportFolder);
         Setup(lockButton, "Lock folder", LockVault);
         Setup(removeProtection, "Remove protection", RemoveProtection);
+        keyboardHelp.Click += (_, _) =>
+        {
+            if (busy || closing) return;
+            using var help = new KeyboardShortcutsDialog(false);
+            help.ShowDialog(this);
+        };
         hints.SetToolTip(removeProtection, "Leave verified files accessible and end this session. Keep an encrypted backup.");
         hints.SetToolTip(protect, "Encrypt an existing folder and remove its accessible copy after verification.");
         hints.SetToolTip(create, "Create a separate encrypted vault for files you import.");
         hints.SetToolTip(select, "Select an existing .folderlock directory.");
+        foreach (var item in new[] { (protect, "Ctrl+Shift+O"), (create, "Ctrl+N"), (select, "Ctrl+O"),
+            (unlock, "Enter in the password field"), (open, "Ctrl+E"), (add, "Ctrl+I"),
+            (lockButton, "Ctrl+Shift+L"), (helloUnlock, "Ctrl+Shift+H") })
+            hints.SetToolTip(item.Item1, (hints.GetToolTip(item.Item1) + "\n" + item.Item2).Trim());
+        hints.SetToolTip(password, "Ctrl+Shift+U to focus; enter the vault password, then press Enter.");
         foreach (var button in new[] { open, add, lockButton }) button.AccessibleDescription = button.Description;
         detail.TextChanged += (_, _) => hints.SetToolTip(detail, detail.Text);
         status.TextChanged += (_, _) => hints.SetToolTip(status, status.Text);
@@ -88,6 +100,7 @@ public sealed partial class MainWindow
         helloUnlock.TabIndex = 2; helloManage.TabIndex = 3;
         open.TabIndex = 4; add.TabIndex = 5; lockButton.TabIndex = 6;
         removeProtection.TabIndex = 7;
+        keyboardHelp.TabIndex = 8;
         password.KeyDown += async (_, e) =>
         {
             if (e.KeyCode == Keys.Enter && unlock.Enabled) { e.SuppressKeyPress = true; await Run(UnlockPassword); }
@@ -128,7 +141,7 @@ public sealed partial class MainWindow
                 if (designFonts.TryGetValue(control, out var old) && Math.Abs(old.Size - pixels) < .1f && old.Bold == bold) return;
                 var font = Design.Font(pixels, bold); control.Font = font; designFonts[control] = font; old?.Dispose();
             }
-            foreach (var button in new[] { protect, create, select, unlock, helloUnlock, helloManage, open, add, lockButton, removeProtection })
+            foreach (var button in new[] { protect, create, select, unlock, helloUnlock, helloManage, open, add, lockButton, removeProtection, keyboardHelp })
             {
                 button.ScaleFactor = s; SetFont(button, 14, button.ActionTile); button.Invalidate();
             }
@@ -159,7 +172,8 @@ public sealed partial class MainWindow
                 Place(helloManage, 300, 184, 232, 34);
             }
             float actionsY = 190 + cardHeight + 24, tilesY = actionsY + 32;
-            Place(actionsLabel, left, actionsY, width, 20);
+            Place(actionsLabel, left, actionsY, width - 176, 20);
+            Place(keyboardHelp, left + width - 164, actionsY - 4, 164, 28);
             // Stack action cards on narrow windows so their labels and descriptions remain legible.
             float noticeY;
             if (width < 760)

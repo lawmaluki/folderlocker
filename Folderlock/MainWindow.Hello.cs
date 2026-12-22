@@ -19,7 +19,7 @@ public sealed partial class MainWindow
         helloUnlock.Enabled = vault != null && key == null && !busy && enrolled && helloAvailability.Available;
         helloManage.Enabled = vault != null && !busy && (enrolled || vault.Header.Version == 3 && helloAvailability.Available);
         helloManage.Text = enrolled ? "Forget Windows Hello" : "Set up Windows Hello";
-        hints.SetToolTip(helloUnlock, enrolled ? helloAvailability.Message : "Unlock with your password or set up Windows Hello for this vault on this PC.");
+        hints.SetToolTip(helloUnlock, (enrolled ? helloAvailability.Message : "Unlock with your password or set up Windows Hello for this vault on this PC.") + "\nCtrl+Shift+H");
         hints.SetToolTip(helloManage, vault?.Header.Version != 3 ? "Windows Hello setup requires a version-3 vault." : helloAvailability.Message);
     }
 

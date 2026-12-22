@@ -1,5 +1,26 @@
 # Try existing-folder protection
 
+## Keyboard shortcuts — 22 December 2026
+
+The desktop Release build passes with zero warnings/errors. The new offscreen
+Windows Forms check tool passes **34 checks**, including a real encrypted
+lock/unlock round trip through the dashboard’s Ctrl+Shift+L action, retained
+edited bytes, repeated use, password focus, unavailable actions, busy/closing
+and modal-window guards, F1 help, compact-window callbacks and editing-key
+passthrough. Its fixtures, local app state and captures are isolated under a
+new `artifacts/keyboard-tests/<id>` directory. No personal vault is opened.
+Hello callbacks are synthetic; these checks do not request a real gesture.
+
+```powershell
+dotnet run --project Tools/ShortcutChecks/ShortcutChecks.csproj -c Release
+```
+
+The tool uses a real UI message loop so asynchronous button continuations remain
+on the UI thread during nested-window tests. Review the shortcut reference at
+[KEYBOARD_SHORTCUTS.md](KEYBOARD_SHORTCUTS.md). Physical HP Fn/F1 behavior and
+live keyboard/provider testing remain manual checks. Existing installers are not
+updated by rebuilding this source.
+
 ## Windows Hello — current source
 
 Optional Windows Hello uses a password-confirmed, device-local PRF enrollment and
