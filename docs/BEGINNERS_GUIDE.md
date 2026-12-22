@@ -6,9 +6,9 @@ This guide helps you put files away, open them when you need them, and put them 
 
 The app is now called **Folden**. Older versions were called Folderlock. Existing encrypted folders still end in **.folderlock**, and old padlock shortcuts continue to work through a compatibility launcher. You do not need to rename or convert your vaults.
 
-This edition describes **Folden 0.2.0-preview.5**, updated 22 December 2026, including keyboard shortcuts. Earlier Folderlock installers may have fewer features. Use the matching Folden test installer and check the current app's result after each action.
+This guide covers **Folden 0.2.0-preview.5** and the new password recovery controls in the development build. The preview.5 installer and its PDF and Word guides predate these controls.
 
-The app is a test preview. Keep a separate backup, meaning another copy stored outside the folder you are protecting. The app cannot reset a forgotten vault password. Windows Hello is optional and needs a compatible computer; real PIN, face and fingerprint testing is still outstanding for this new feature.
+Keep a separate backup, meaning another copy stored outside the folder you are protecting. Save your password somewhere safe. In the development build, you can also save a recovery code before you forget your password. Windows Hello is optional and needs a compatible computer. Testing with a real PIN, face or fingerprint is still outstanding.
 
 ## Find the help you need
 
@@ -26,6 +26,7 @@ In the PDF or Word copy, use the links in the right-hand column to jump to a sec
 | Use the right-click menu and shortcuts | 9. Use File Explorer |
 | Stop protecting a folder permanently | 10. Remove protection |
 | Fix a problem without losing files | 11. If something goes wrong |
+| Forgot your password or want to prepare for that day? | [Set up and use recovery](#forgotten-credentials) |
 | Update, move, back up or uninstall | 12. Look after your files and the app |
 | Practise and look up every control | 13. Practice checklist and 14. Button reference |
 | Use hotkeys, including on an HP keyboard | 15. Keyboard shortcuts |
@@ -137,7 +138,7 @@ Use **Lock existing folder** when you want your selected ordinary folder to requ
 5. In **Set your password**, enter a unique password or passphrase of at least 16 characters. Characters include letters, spaces and symbols. A password made only of numbers is not accepted. A passphrase is several words used as one password; use randomly chosen words rather than a familiar saying.
 6. Enter the same password in **Confirm password**. Capital and small letters matter. The two entries must match.
 7. Alternatively, click **Generate password**. It fills both fields. Use the eye button to view the generated password, record it somewhere safe, then hide it again. Keep the password outside the folder you are protecting.
-8. Click **Protect folder**. Read the confirmation showing the exact folder. It explains that the app will encrypt and check the contents before removing the accessible folder. Click **OK** only when that is the folder you intend to protect.
+8. For a recovery code, tick **Create a recovery code in case I forget my password**, choose **Next**, save all eight groups and enter them again. Choose **Continue**. If you skip the code, click **Protect folder**. Check the folder named in the confirmation and click **OK** only if it is the right one.
 9. Wait while the app says it is working. Do not rename, move or edit the selected folder, or shut the computer down during the operation.
 10. Look for **Folder locked** and the **LOCKED** status. In File Explorer, check that the ordinary folder is absent and its .folderlock folder remains. Keep that entire encrypted folder and your backup.
 
@@ -199,7 +200,7 @@ There is no automatic lock after a period of inactivity, and locking your Window
 Choose this when you want a separate storage space into which you copy folders. If your goal is to remove access to an existing folder, use Lock existing folder instead.
 
 1. Click **Create vault**. Choose a location and a new name, such as Private.folderlock. This creates a storage directory even though the name-selection window looks like a Save window. Do not choose a folder already in use as a vault.
-2. Set and confirm a password as described in section 4, or use Generate password and record it safely. Click **Create vault** in the password window.
+2. Set and confirm a password as described in section 4, or use Generate password and record it safely. Choose **Create vault**, or tick the recovery code option and follow **Next** and **Continue** as in section 4.
 3. Select the new vault if necessary, enter its password and click **Unlock**. An empty vault does not yet contain the folders you want to store.
 4. Click **Import folder**. Select a folder outside the vault and its working locations. The picker explicitly says it will copy that folder.
 5. Wait for **Folder imported**. Click **Open files** to inspect the copy inside the open vault. You can also save new files into this opened location using your usual programs.
@@ -364,9 +365,22 @@ An error window’s **OK** button acknowledges the message; it does not complete
 
 ### Forgotten credentials
 
-The developer cannot reset the vault password. If an already-configured Hello method still works on that PC, it may let you open the files, but it is not guaranteed recovery. If you regain access, verify the files, keep a separate backup and arrange fresh protection with a new password you can keep safely. Do not discard old copies until you have checked the replacement.
+**Prepare while you still know the password.** The development build offers a recovery code for each version-3 vault. When you create protection, tick the recovery code option in section 4. For an existing vault, select it and click **Forgot password?** or **Password recovery** if already open. If there is no code yet, enter the current vault password and click **Set up code**.
 
-There is no Change password screen in this preview. To use a new password, verify and back up the accessible files, then create fresh protection. This does not revoke older vaults, backups or copies of an old key.
+Write down all eight groups with the folder name or save them in a password manager. Keep the code away from the vault. Enter it again from your saved copy and choose **Continue**. Folden shows it only during setup. Anyone with the vault and code can set a new password. Never send the code to another person or include it in a screenshot. Back up the entire .folderlock folder again after setup.
+
+**If you forget the password**
+
+1. Select the right .folderlock folder. Click **Forgot password?** on the dashboard or in the small window opened from File Explorer.
+2. Enter the saved code and select **Verify code**. You can leave out spaces and dashes. Or choose **Use Windows Hello** if you previously set it up for this vault on this PC and it still works. Follow the Windows prompt.
+3. Choose and confirm a new password of at least 16 characters. Save it somewhere safe. Choose **Reset password**. Canceling before this step leaves the password unchanged.
+4. A locked vault stays locked. Enter your new password and choose **Unlock**. Check the contents and lock again. Make a fresh backup. Set up Windows Hello again on each PC where you use it.
+
+Your saved recovery code still works after a reset. Older backup copies keep their previous password. A reset cannot take back access from someone who copied the old vault and credentials. If a code or password may have been shared, make a separate backup and create fresh protection for the files.
+
+**No code and no working Windows Hello?** Check your password manager, another PC where you enabled Hello, or a separate copy of the original files. Keep the whole encrypted folder. If the files are open, make and verify a separate copy before locking again. The developer cannot recover the password. Creating a new vault or reinstalling the app cannot open the old one.
+
+**Still on preview.5?** If you previously enabled Hello, try **Unlock with Windows Hello** on that PC. If it works, make a separate verified backup. Preview.5 has no password reset screen.
 
 ### Ask for help without exposing private information
 

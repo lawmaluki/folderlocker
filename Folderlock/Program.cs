@@ -111,7 +111,7 @@ public sealed partial class MainWindow : Form
         catch (Exception ex)
         {
             lastError = ex is CryptographicException
-                ? "The password is incorrect, or the encrypted data could not be verified."
+                ? "The password is incorrect, or the encrypted data could not be verified. If you forgot your password, choose Forgot password? after closing this message."
                 : ex.Message;
             lockVerified = false;
             // Leave the result visible in the main window; a dismissed dialog must not hide failure.
@@ -134,6 +134,8 @@ public sealed partial class MainWindow : Form
         protect.Text = canRestart ? "Restart protection" : "Lock existing folder";
         create.Enabled = select.Enabled = !busy && !unlocked;
         password.Enabled = loaded && !unlocked && !busy;
+        recovery.Enabled = loaded && !busy;
+        recovery.Text = unlocked ? "Password recovery" : "Forgot password?";
         unlock.Enabled = loaded && !busy && (!unlocked || (protectedFolder != null && !hasOpenFiles));
         unlock.Text = unlocked ? "Recover files" : "Unlock";
         unlock.Glyph = unlocked ? AppGlyph.Refresh : AppGlyph.Unlock;
@@ -157,6 +159,7 @@ public sealed partial class MainWindow : Form
         else if (vault?.SupportsStreams == false)
             message += "\nThis version-2 vault supports ordinary files only. Create fresh version-3 protection to preserve download markers and other file streams. Existing vaults are not upgraded in place.";
         if (enrolled) message += "\n\nWindows Hello is configured for this vault on this PC. The vault password remains the fallback.";
+        if (vault?.HasRecoveryCode == true) message += "\n\nRecovery information found. Keep your saved code separate from this vault.";
         if (indicatorWarning != null)
             message += "\n\nEXPLORER INDICATOR: " + indicatorWarning + " The icon may be out of date; use this window's result. Choose Create shortcut in the compact dialog to retry.";
         notice.Text = message;
@@ -171,15 +174,15 @@ public sealed partial class MainWindow : Form
             return "PROTECTION REMOVED\n\nThis is now an ordinary folder. Closing Folden will leave it accessible. The app has ended its managed session."
                 + "\n\nFinal encrypted backup: " + retainedVaultPath + ". Keep the entire vault. Future edits to the ordinary folder are not added to this backup.";
         if (vault == null)
-            return "A PRIVATE SPACE FOR YOUR FILES\n\nYour files are encrypted while locked. When opened, they are ordinary plaintext accessible to programs running as your Windows user. Lock existing folder protects a folder in place; Create vault makes a separate encrypted space.\n\nUse test files and keep an independent backup. A forgotten password cannot be reset.";
+            return "A PRIVATE SPACE FOR YOUR FILES\n\nYour files are encrypted while locked. When opened, they are ordinary plaintext accessible to programs running as your Windows user. Lock existing folder protects a folder in place; Create vault makes a separate encrypted space.\n\nKeep an independent backup. Save a recovery code during setup in case you forget your password.";
         if (protectedFolder != null)
             return "EXISTING FOLDER PROTECTION\n\n" + (unlocked
                 ? "Files are ordinary plaintext while open and can be read by programs running as your Windows user. Close all programs using them, then Lock folder to save and verify an encrypted snapshot and remove the accessible folder. If a lock fails, keep both locations and retry."
                 : "Enter the password to restore the original folder beside this .folderlock. An interrupted session may have left accessible files; authenticate to recover, then lock again.")
-                + "\n\nKeep the entire .folderlock directory. Use disposable files and an independent backup while testing. A forgotten password cannot be reset.";
+                + "\n\nKeep the entire .folderlock directory and an independent backup. Password recovery requires a previously saved code or working Windows Hello enrollment.";
         return "HOW IT WORKS\n\n" + (unlocked
             ? "Files are ordinary plaintext while open and can be read by programs running as your Windows user. Close editors before locking. Lock vault saves an encrypted snapshot, verifies it, then removes the working copy.\n\nImported originals remain in their original location. Remove those separately only after checking your vault and backup."
-            : "Unlock with your vault password.\n\nThis is a development build. Keep backups and use test files first. A forgotten password cannot be reset to recover encrypted data.");
+            : "Unlock with your vault password.\n\nUse test files and keep an independent backup. Choose Forgot password? to use a saved code or Windows Hello, or set up a code while you still know the password.");
     }
     private async Task ProtectFolder()
     {
@@ -209,6 +212,8 @@ public sealed partial class MainWindow : Form
             "Preserve existing vault", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         using var credentials = new PasswordDialog(existingFolder: true);
         if (credentials.ShowDialog(this) != DialogResult.OK) return;
+        using var recoveryCode = credentials.WantsCode ? RecoveryCodeDialog.Create(this) : null;
+        if (credentials.WantsCode && recoveryCode == null) return;
         if (MessageBox.Show(this,
             "Lock this folder?\n\n" + selectedPath + "\n\nThe app will encrypt and verify its contents, then remove the accessible folder. Keep the sibling .folderlock directory; unlocking restores your folder here.\n\nClose all programs using these files. Keep an independent backup. File permissions, timestamps and other filesystem metadata are not preserved. Use a long, unique password. Use test files first.",
             "Encrypt existing folder", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
@@ -218,7 +223,15 @@ public sealed partial class MainWindow : Form
         try
         {
             prepared = await Task.Run(() => ProtectedFolder.Prepare(selectedPath, secret, preserveExisting));
-            try { candidate = await Task.Run(() => prepared.Vault.PasswordKey(secret)); }
+            try
+            {
+                candidate = await Task.Run(() => prepared.Vault.PasswordKey(secret));
+                if (recoveryCode != null)
+                {
+                    try { await Task.Run(() => prepared.Vault.SaveRecoveryRecord(candidate, recoveryCode)); }
+                    catch { CryptographicOperations.ZeroMemory(candidate); throw; }
+                }
+            }
             catch { prepared.Vault.Dispose(); throw; }
         }
         finally { secret = string.Empty; }
@@ -235,9 +248,24 @@ public sealed partial class MainWindow : Form
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         using var credentials = new PasswordDialog();
         if (credentials.ShowDialog(this) != DialogResult.OK) return;
+        using var recoveryCode = credentials.WantsCode ? RecoveryCodeDialog.Create(this) : null;
+        if (credentials.WantsCode && recoveryCode == null) return;
         string destination = dialog.FileName, secret = credentials.TakeSecret();
         Vault newVault;
-        try { newVault = await Task.Run(() => Vault.Create(destination, secret)); }
+        try
+        {
+            newVault = await Task.Run(() => Vault.Create(destination, secret));
+            try
+            {
+                if (recoveryCode != null) await Task.Run(() =>
+                {
+                    byte[] proof = newVault.PasswordKey(secret);
+                    try { newVault.SaveRecoveryRecord(proof, recoveryCode); }
+                    finally { CryptographicOperations.ZeroMemory(proof); }
+                });
+            }
+            catch { newVault.Dispose(); throw; }
+        }
         finally { secret = string.Empty; }
         vault?.Dispose(); vault = newVault; protectedFolder = null; lockVerified = false; lastError = null;
         OfferShortcut();
@@ -347,15 +375,18 @@ public sealed partial class MainWindow : Form
 internal sealed class PasswordDialog : Form
 {
     private readonly TextBox first = new(), second = new();
+    private readonly CheckBox saveCode = new() { Text = "Create a recovery code in case I forget my password", TabIndex = 2 };
+    internal bool WantsCode => saveCode.Checked;
     public string TakeSecret() { string secret = first.Text; first.Clear(); second.Clear(); return secret; }
-    public PasswordDialog(bool existingFolder = false)
+    public PasswordDialog(bool existingFolder = false) : this(existingFolder, false) { }
+    internal PasswordDialog(bool existingFolder, bool resetting)
     {
-        Text = existingFolder ? "Protect your folder" : "Protect your vault";
+        Text = resetting ? "Reset password" : existingFolder ? "Protect your folder" : "Protect your vault";
         AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(520, 426); FormBorderStyle = FormBorderStyle.FixedDialog;
+        ClientSize = new Size(520, 488); FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
         BackColor = Design.Background; ForeColor = Design.Ink; Font = Design.Font(14);
-        var heading = new Label { Text = "Set your password", Bounds = new Rectangle(28, 26, 464, 34), Font = Design.Font(24, true) };
+        var heading = new Label { Text = resetting ? "Choose a new password" : "Set your password", Bounds = new Rectangle(28, 26, 464, 34), Font = Design.Font(24, true) };
         var guidance = new Label
         {
             Text = "Use a unique password or passphrase with at least 16 characters.\nPrefer a generated password or several randomly chosen words.",
@@ -370,11 +401,16 @@ internal sealed class PasswordDialog : Form
         first.AccessibleName = firstLabel.Text; second.AccessibleName = secondLabel.Text;
         var firstPanel = new PasswordPanel(first) { Bounds = new Rectangle(28, 160, 464, 40), TabIndex = 0 };
         var secondPanel = new PasswordPanel(second) { Bounds = new Rectangle(28, 238, 464, 40), TabIndex = 1 };
-        var validation = new Label { Bounds = new Rectangle(28, 290, 464, 48), ForeColor = Design.Error, AccessibleName = "Credential validation" };
-        var cancel = new DesignButton { Text = "Cancel", Bounds = new Rectangle(200, 358, 116, 40), TabIndex = 2, DialogResult = DialogResult.Cancel };
-        var submit = new DesignButton { Text = existingFolder ? "Protect folder" : "Create vault", Glyph = AppGlyph.Lock, Primary = true, Bounds = new Rectangle(328, 358, 164, 40), TabIndex = 3 };
-        var generate = new DesignButton { Text = "Generate password", Bounds = new Rectangle(28, 358, 160, 40), TabIndex = 2 };
-        cancel.TabIndex = 3; submit.TabIndex = 4;
+        saveCode.SetBounds(28, 288, 464, 26);
+        saveCode.Visible = !resetting;
+        var reminder = new Label { Bounds = new Rectangle(28, resetting ? 294 : 316, 464, resetting ? 68 : 44), ForeColor = Design.Muted,
+            Text = resetting ? "Save the new password. Any saved recovery code stays valid. Set up Windows Hello again after the reset. Older vault copies keep their original passwords."
+                : "Save your password outside this folder. Without a saved code or working Windows Hello, Folden cannot reset it." };
+        var validation = new Label { Bounds = new Rectangle(28, 364, 464, 50), ForeColor = Design.Error, AccessibleName = "Credential validation" };
+        var cancel = new DesignButton { Text = "Cancel", Bounds = new Rectangle(200, 420, 116, 40), TabIndex = 4, DialogResult = DialogResult.Cancel };
+        var submit = new DesignButton { Text = resetting ? "Reset password" : existingFolder ? "Protect folder" : "Create vault", Glyph = AppGlyph.Lock, Primary = true, Bounds = new Rectangle(328, 420, 164, 40), TabIndex = 5 };
+        var generate = new DesignButton { Text = "Generate password", Bounds = new Rectangle(28, 420, 160, 40), TabIndex = 3 };
+        saveCode.CheckedChanged += (_, _) => submit.Text = saveCode.Checked ? "Next" : existingFolder ? "Protect folder" : "Create vault";
         generate.Click += (_, _) =>
         {
             first.Text = second.Text = Vault.GeneratePassword();
@@ -392,7 +428,7 @@ internal sealed class PasswordDialog : Form
         };
         first.TextChanged += (_, _) => validation.Text = "";
         second.TextChanged += (_, _) => validation.Text = "";
-        Controls.AddRange(new Control[] { heading, guidance, firstLabel, firstPanel, secondLabel, secondPanel, validation, generate, cancel, submit });
+        Controls.AddRange(new Control[] { heading, guidance, firstLabel, firstPanel, secondLabel, secondPanel, saveCode, reminder, validation, generate, cancel, submit });
         AcceptButton = submit; CancelButton = cancel;
         Shown += (_, _) => first.Focus();
     }

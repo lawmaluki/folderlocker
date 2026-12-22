@@ -54,7 +54,7 @@ SCENES = [
      "Before protection", "The original folder is accessible. Start with test files and an independent backup."),
     ("02-password", 7, "Set a long, unique password.",
      "Use at least 16 characters. Confirm the password, then review and accept the encryption prompt.",
-     "Keep it safe", "A forgotten password cannot be reset to recover encrypted files. The demo credential is disposable."),
+     "Plan for recovery", "Save a recovery code outside the vault during setup. The demo credential is disposable."),
     ("03-locked", 8, "Locked, after encryption and verification.",
      "Folden verifies the encrypted snapshot before removing the accessible original folder.",
      "What changed?", "The original folder is absent. Keep the complete sibling .folderlock directory: it contains your encrypted vault."),

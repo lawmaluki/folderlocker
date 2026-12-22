@@ -17,6 +17,7 @@ public sealed partial class MainWindow
     private readonly DesignButton create = new() { Glyph = AppGlyph.Plus };
     private readonly DesignButton select = new() { Glyph = AppGlyph.Folder };
     private readonly DesignButton unlock = new() { Glyph = AppGlyph.Unlock, Primary = true };
+    private readonly DesignButton recovery = new();
     private readonly DesignButton helloUnlock = new() { Glyph = AppGlyph.Fingerprint };
     private readonly DesignButton helloManage = new() { Glyph = AppGlyph.Shield };
     private readonly DesignButton open = new() { Glyph = AppGlyph.FolderFilled, ActionTile = true, Description = "Browse unlocked files" };
@@ -66,11 +67,13 @@ public sealed partial class MainWindow
         password.UseSystemPasswordChar = true; password.PlaceholderText = "Enter password";
         password.AccessibleName = "Password";
         passwordPanel = new PasswordPanel(password);
-        protectionCard.Controls.AddRange(new Control[] { status, detail, passwordLabel, passwordPanel, unlock, helloUnlock, helloManage });
+        protectionCard.Controls.AddRange(new Control[] { status, detail, passwordLabel, passwordPanel, unlock, helloUnlock, helloManage, recovery });
         Setup(protect, "Lock existing folder", ProtectFolder);
         Setup(create, "Create vault", CreateVault);
         Setup(select, "Open vault", SelectVault);
         Setup(unlock, "Unlock", UnlockPassword);
+        Setup(recovery, "Forgot password?", PasswordRecovery);
+        hints.SetToolTip(recovery, "Reset your password or set up a recovery code for this vault.");
         Setup(helloUnlock, "Unlock with Windows Hello", UnlockWithHello);
         Setup(helloManage, "Set up Windows Hello", ManageWindowsHello);
         Setup(open, "Open files", () => { Process.Start(new ProcessStartInfo(OpenPath) { UseShellExecute = true }); return Task.CompletedTask; });
@@ -95,7 +98,7 @@ public sealed partial class MainWindow
         status.TextChanged += (_, _) => hints.SetToolTip(status, status.Text);
         protect.TabIndex = 0; create.TabIndex = 1; select.TabIndex = 2; protectionCard.TabIndex = 3;
         passwordPanel.TabIndex = 0; password.TabIndex = 0; unlock.TabIndex = 1;
-        helloUnlock.TabIndex = 2; helloManage.TabIndex = 3;
+        recovery.TabIndex = 2; helloUnlock.TabIndex = 3; helloManage.TabIndex = 4;
         open.TabIndex = 4; add.TabIndex = 5; lockButton.TabIndex = 6;
         removeProtection.TabIndex = 7;
         keyboardHelp.TabIndex = 8;
@@ -139,7 +142,7 @@ public sealed partial class MainWindow
                 if (designFonts.TryGetValue(control, out var old) && Math.Abs(old.Size - pixels) < .1f && old.Bold == bold) return;
                 var font = Design.Font(pixels, bold); control.Font = font; designFonts[control] = font; old?.Dispose();
             }
-            foreach (var button in new[] { protect, create, select, unlock, helloUnlock, helloManage, open, add, lockButton, removeProtection, keyboardHelp })
+            foreach (var button in new[] { protect, create, select, unlock, recovery, helloUnlock, helloManage, open, add, lockButton, removeProtection, keyboardHelp })
             {
                 button.ScaleFactor = s; SetFont(button, 14, button.ActionTile); button.Invalidate();
             }
@@ -155,7 +158,8 @@ public sealed partial class MainWindow
             protectionCard.ScaleFactor = s; Place(protectionCard, left, 190, width, cardHeight);
             SetFont(status, 18, true); Place(status, 80, 20, width - 104, 28);
             SetFont(detail, 13); Place(detail, 80, 50, width - 104, 24);
-            Place(passwordLabel, 24, 104, width - 48, 20);
+            Place(passwordLabel, 24, 104, width - 222, 20);
+            Place(recovery, width - 190, 96, 166, 28);
             passwordPanel.ScaleFactor = s; SetFont(password, 14);
             Place(passwordPanel, 24, 132, width - 204, 40); passwordPanel.PerformLayout();
             Place(unlock, width - 168, 132, 144, 40);

@@ -30,6 +30,7 @@ internal static class Program
                 {
                     Dashboard(output);
                     Compact();
+                    RecoveryScreens(output);
                     using var reference = new KeyboardShortcutsDialog(false);
                     ShowOffscreen(reference);
                     using var image = new Bitmap(reference.Width, reference.Height);
@@ -42,7 +43,7 @@ internal static class Program
             };
             Application.Run(host);
             if (failure != null) throw new InvalidOperationException("Shortcut check failed", failure);
-            Console.WriteLine($"Passed {checks} keyboard checks. Synthetic fixtures and capture: {output}");
+            Console.WriteLine($"Passed {checks} keyboard and dialog checks. Synthetic fixtures and capture: {output}");
             return 0;
         }
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
@@ -117,19 +118,53 @@ internal static class Program
         closeHelp.Start();
         Dispatch(window, Keys.F1);
         Check(showedHelp && Get(window, "key") == null, "F1 opens and dismisses the actual shortcut reference without changing the session");
+        CancelRecovery(window, vault, secret);
         using var dashboardImage = new Bitmap(window.Width, window.Height);
         window.DrawToBitmap(dashboardImage, new Rectangle(Point.Empty, dashboardImage.Size));
         dashboardImage.Save(Path.Combine(output, "dashboard.png"));
     }
 
+    private static void CancelRecovery(MainWindow window, Vault vault, string password)
+    {
+        using var code = new RecoveryCode();
+        byte[] proof = vault.PasswordKey(password);
+        try { vault.SaveRecoveryRecord(proof, code); }
+        finally { CryptographicOperations.ZeroMemory(proof); }
+        string header = Path.Combine(vault.Root, "vault.json");
+        byte[] before = File.ReadAllBytes(header);
+        bool entered = false, canceled = false;
+        using var drive = new System.Windows.Forms.Timer { Interval = 60 };
+        drive.Tick += (_, _) =>
+        {
+            if (!entered && Application.OpenForms.OfType<RecoveryDialog>().FirstOrDefault() is { } prompt)
+            {
+                entered = true;
+                prompt.Controls.OfType<PasswordPanel>().Single().Editor.Text = code.Display;
+                prompt.AcceptButton!.PerformClick();
+            }
+            else if (Application.OpenForms.OfType<PasswordDialog>().FirstOrDefault() is { } reset)
+            {
+                canceled = true;
+                reset.CancelButton!.PerformClick();
+            }
+        };
+        drive.Start();
+        ((Button)Get(window, "recovery")!).PerformClick();
+        PumpUntil(() => !(bool)Get(window, "busy")!);
+        drive.Stop();
+        Check(entered && canceled && before.SequenceEqual(File.ReadAllBytes(header)) &&
+            !vault.HasWorkspace && Get(window, "key") == null, "Canceling after code verification preserves the locked vault and password");
+    }
+
     private static void Compact()
     {
-        bool opened = false, hello = false;
+        bool opened = false, hello = false, recovery = false;
         QuickVaultState state = new("Disposable.folderlock", false, false, false, null, false,
             HelloEnrolled: true, HelloAvailable: false);
         using var dialog = new QuickVaultDialog(() => state,
             _ => Task.FromResult(true), () => Task.CompletedTask, () => opened = true, () => { },
-            _ => Task.FromResult(false), () => { hello = true; return Task.FromResult(true); });
+            _ => Task.FromResult(false), () => { hello = true; return Task.FromResult(true); },
+            doRecovery: () => { recovery = true; return Task.CompletedTask; });
         ShowOffscreen(dialog);
         Check(Dispatch(dialog, Keys.Control | Keys.Shift | Keys.U) && ((TextBox)Get(dialog, "password")!).Focused,
             "Password shortcut focuses the compact field");
@@ -149,6 +184,71 @@ internal static class Program
         Check(hello && opened, "Configured Hello shortcut uses the existing verified-unlock callback");
         Check(Dispatch(dialog, Keys.Control | Keys.N), "Dashboard-only shortcut is consumed in compact dialog");
         Check(!Dispatch(dialog, Keys.Control | Keys.V), "Paste remains available in the password field");
+        var help = (Button)Get(dialog, "recovery")!;
+        var password = (TextBox)Get(dialog, "password")!;
+        password.Text = "discard";
+        help.PerformClick();
+        Check(recovery && password.TextLength == 0, "Explorer recovery opens without reusing a typed password");
+        state = state with { Removed = true };
+        typeof(QuickVaultDialog).GetMethod("RefreshState", Private)!.Invoke(dialog, null);
+        Check(!help.Enabled, "Removed vault cannot start recovery");
+    }
+
+    private static void RecoveryScreens(string output)
+    {
+        void Capture(Form form, string name)
+        {
+            using var image = new Bitmap(form.Width, form.Height);
+            form.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+            image.Save(Path.Combine(output, name + ".png"));
+        }
+        using (var setup = new PasswordDialog(true))
+        {
+            ShowOffscreen(setup);
+            Check(!setup.WantsCode, "Recovery enrollment requires explicit opt-in");
+            setup.Controls.OfType<CheckBox>().Single().Checked = true;
+            Check(setup.WantsCode, "Folder setup offers a recovery code");
+            Capture(setup, "password-setup");
+        }
+        using (var generated = new RecoveryCode())
+        using (var save = new RecoveryCodeDialog(generated))
+        {
+            ShowOffscreen(save);
+            // Only a fixed example may be visible in a test screenshot.
+            var display = save.Controls.OfType<TextBox>().Single();
+            display.Text = string.Join("-", Enumerable.Repeat("A1B2C3D4", 8));
+            Capture(save, "save-code");
+            var confirm = save.Controls.OfType<PasswordPanel>().Single().Editor;
+            confirm.Text = "1234";
+            save.AcceptButton!.PerformClick();
+            Check(save.DialogResult == DialogResult.None, "A partial confirmation cannot continue setup");
+            confirm.Text = generated.Display;
+            save.AcceptButton.PerformClick();
+            Check(save.DialogResult == DialogResult.OK && confirm.TextLength == 0 && display.TextLength == 0,
+                "Successful confirmation clears both code fields");
+        }
+        using (var prompt = new RecoveryDialog("Practice.folderlock", true, true, true))
+        {
+            ShowOffscreen(prompt);
+            Capture(prompt, "forgot-password");
+            Check(!((Button)prompt.AcceptButton!).Enabled, "Empty code cannot submit");
+            prompt.Controls.OfType<Button>().Single(button => button.Text == "Use Windows Hello").PerformClick();
+            Check(prompt.UseHello && prompt.DialogResult == DialogResult.OK, "Hello is a separate verification choice");
+        }
+        using (var missing = new RecoveryDialog("Practice.folderlock", false, false, false))
+        {
+            ShowOffscreen(missing);
+            Capture(missing, "no-code");
+            Check(missing.Controls.OfType<Button>().All(b => b.Text != "Use Windows Hello") &&
+                ((Button)missing.AcceptButton!).Text == "Set up code", "Missing recovery methods only offer password-confirmed setup");
+        }
+        using (var reset = new PasswordDialog(false, true))
+        {
+            ShowOffscreen(reset);
+            Capture(reset, "new-password");
+            Check(!reset.Controls.OfType<CheckBox>().Single().Visible && ((Button)reset.AcceptButton!).Text == "Reset password",
+                "Reset prompts for a new password without silently creating another code");
+        }
     }
 
     private static bool Dispatch(Form form, Keys keys)

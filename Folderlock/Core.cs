@@ -157,10 +157,10 @@ public sealed class Manifest
     public List<Entry> Entries { get; set; } = new();
 }
 
-public sealed class Vault : IDisposable
+public sealed partial class Vault : IDisposable
 {
     public string Root { get; }
-    public VaultHeader Header { get; }
+    public VaultHeader Header { get; private set; }
     private readonly FileStream lease;
     private readonly FileStream workspaceLease;
     private const string HeaderName = "vault.json";
@@ -540,11 +540,12 @@ public sealed class Vault : IDisposable
         if (input.Length > maximum) throw new InvalidDataException("Metadata size exceeds the limit.");
         byte[] bytes = new byte[checked((int)input.Length)]; input.ReadExactly(bytes); return bytes;
     }
-    public static void AtomicWrite(string path, byte[] bytes)
+    public static void AtomicWrite(string path, byte[] bytes) => AtomicWrite(path, bytes, overwrite: true);
+    private static void AtomicWrite(string path, byte[] bytes, bool overwrite)
     {
         string temp = path + ".tmp-" + Guid.NewGuid().ToString("N");
         using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { output.Write(bytes); output.Flush(true); }
-        File.Move(temp, path, true);
+        File.Move(temp, path, overwrite);
     }
     public void Dispose() { workspaceLease.Dispose(); lease.Dispose(); }
 }

@@ -7,12 +7,14 @@ try
     if (args.Length == 1 && args[0] == "--removal-tests") { Folderlock.Tests.RemovalTests.Run(); return 0; }
     if (args.Length == 1 && args[0] == "--status-tests") { Folderlock.Tests.StatusIndicatorTests.Run(); return 0; }
     if (args.Length == 1 && args[0] == "--hello-tests") { Folderlock.Tests.HelloTests.Run(); return 0; }
+    if (args.Length == 1 && args[0] == "--recovery-tests") { Folderlock.Tests.RecoveryTests.Run(); return 0; }
     Folderlock.Tests.CoreTests.Run();
     Folderlock.Tests.ProtectedFolderTests.Run();
     Folderlock.Tests.SecurityTests.Run();
     Folderlock.Tests.ExplorerTests.Run();
     Folderlock.Tests.StatusIndicatorTests.Run();
     Folderlock.Tests.HelloTests.Run();
+    Folderlock.Tests.RecoveryTests.Run();
     Folderlock.Tests.StreamTests.Run();
     Folderlock.Tests.RemovalTests.Run();
     return 0;

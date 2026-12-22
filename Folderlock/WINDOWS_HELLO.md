@@ -29,6 +29,11 @@ provider, use the vault password. A forgotten vault password is not recoverable
 by the developer. Hello may continue working on its enrolled device while its
 credential remains intact, but it is not a portable recovery key.
 
+The development build also offers **Forgot password? → Use Windows Hello**.
+This requires a fresh verification for the selected vault. A reset changes the
+password header, so set up Hello again on each PC. Old local enrollments remain
+associated with the old header. See [password recovery](../docs/BEGINNERS_GUIDE.md#forgotten-credentials).
+
 ## Compatibility
 
 - The app checks for a user-verifying platform authenticator and Windows WebAuthn

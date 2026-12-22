@@ -12,6 +12,11 @@ restores them when needed. The preview includes folder status indicators,
 Hello requires a compatible provider and setup on that PC; the vault password
 remains the fallback. Real hardware acceptance testing is still pending.
 
+**Forgot your password?** The development build adds [optional recovery codes and
+password reset](docs/BEGINNERS_GUIDE.md#forgotten-credentials). Run
+`Start-Folderlock.cmd` from this source tree to try it. The published preview.5
+installer, video and downloadable guides predate this feature.
+
 **[Read the beginner guide (PDF)](Documents/Folden-Beginners-Guide.pdf)**
 Also available as an [editable Word copy](Documents/Folden-Beginners-Guide.docx)
 and [readable on GitHub](docs/BEGINNERS_GUIDE.md).

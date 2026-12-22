@@ -30,6 +30,22 @@ Version 3 uses the same property ordering with `Domain` set to
 version 2 cannot authenticate its wrapped key. Builds that only accept versions
 1 and 2 reject version 3 before opening a workspace.
 
+## Optional password recovery in the development build
+
+Version 3 can contain a separate `recovery.key`. It holds a 32-byte data key
+sealed using the existing FLB2 format with a separate random 32-byte recovery
+credential and the vault's object context for role `recovery-key-v1` with empty
+snapshot and object IDs. The user saves the credential as eight groups of
+eight hexadecimal digits. Code setup does not modify the password header.
+
+Password reset authenticates the data key against the current manifest, uses
+a fresh salt and the current password policy and iteration count, verifies the
+replacement wrapper, then replaces `vault.json` atomically. The vault ID, mode,
+data key, snapshots, binding and recovery record stay unchanged. Windows Hello
+enrollment is bound to the previous header and must be set up again. A copied
+old header and its credential may still provide access to the same data key.
+Use a new vault with a fresh key if credentials may be compromised.
+
 ## Objects
 
 Version-2 file, manifest and folder-binding objects supply this context:

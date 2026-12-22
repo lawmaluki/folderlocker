@@ -22,11 +22,13 @@ FIRST TEST - USE DISPOSABLE FILES
 2. Open Folden from Start, or right-click the folder > Show more options >
    Open / protect with Folden if the Explorer option was installed.
 3. Choose Lock existing folder. Use a unique password/passphrase of 16+ characters,
-   containing more than numbers. Record it somewhere safe; it cannot be reset.
+   containing more than numbers. Record it somewhere safe. If the recovery code
+   option appears, save the code outside the vault and confirm it during setup.
 4. Confirm protection and wait for a verified lock. The accessible original folder
    should disappear and its encrypted .folderlock sibling should remain.
-5. Try a wrong password: it must not restore files. Then use the correct password
-   and check the restored files. The new padlock shortcut opens the matching vault.
+5. Try a wrong password. Files should stay locked. If you saved a code, select
+   Forgot password? and verify it, then set a different password. Unlock with
+   the current password and check the files. Never send anyone the recovery code.
 6. Edit a sample, close the editor, lock again, unlock and verify the edit survived.
    New vaults also preserve named file streams such as Windows download markers.
 7. Try Remove protection. Confirm it leaves ordinary files accessible after closing

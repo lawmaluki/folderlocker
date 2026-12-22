@@ -8,6 +8,9 @@
 
 ## What the video shows
 
+The video shows preview.5. For the newer development build, see
+[how to set up a code and reset a forgotten password](BEGINNERS_GUIDE.md#forgotten-credentials).
+
 | Time | Action | Result |
 | --- | --- | --- |
 | 00:00 | Choose **Lock existing folder** and select a local folder. | Start with disposable files and an independent backup. |

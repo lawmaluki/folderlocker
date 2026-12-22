@@ -166,7 +166,7 @@ internal static class HelloTests
         finally { CryptographicOperations.ZeroMemory(passwordKey); }
     }
 
-    private sealed class FakeHello : IHelloAuthenticator
+    internal sealed class FakeHello : IHelloAuthenticator
     {
         private readonly byte[] secret = RandomNumberGenerator.GetBytes(32);
         internal int Registrations, SecretRequests;

@@ -43,7 +43,8 @@ setup is per vault on this PC and requires a compatible encryption-capable
 provider. It does not add a separate short vault PIN.
 Prefer a generated password (available in the setup dialog) or several randomly chosen words.
 The minimum counts Unicode scalar values; input is capped at 1,024 UTF-16 code units. The whole encrypted sibling must be
-retained. There is no forgotten-credential reset.
+retained. The development build offers [password recovery](../docs/BEGINNERS_GUIDE.md#forgotten-credentials)
+with a saved recovery code or previously enrolled Windows Hello. The preview.5 installer predates this feature.
 
 System/application folders, user-profile roots, app-data, drive roots, network
 shares, detected OneDrive paths, links/placeholders, hard links, directory streams
@@ -132,7 +133,7 @@ After a successful lock, the known working and cleanup copies have been removed 
 - For separate vaults, the working folder is `%LOCALAPPDATA%/Folderlock/Open/<vault-id>`. Existing-folder protection restores plaintext to its original location and uses `working` inside the encrypted sibling for staging. Contents are normal plaintext while open. This is not a mounted filesystem or an Explorer interception driver.
 - Cleanup pins directory ancestors, checks each plaintext file against the committed hash, re-verifies and holds its encrypted counterpart, and marks the same plaintext handle for deletion while denying writers/renames. Directories are removed only when empty. New or changed files, busy files, unsupported streams, or damaged encrypted counterparts stop cleanup and remain accessible for recovery. This is not an atomic filesystem snapshot or protection against all malicious races.
 - After a crash, an existing working folder is preserved. Open the matching vault and authenticate to recover edits. Failed cleanup, including failed restoration, can leave plaintext in a `.cleanup-...` folder. A fresh unlock restores the committed snapshot, not a partly deleted recovery directory. Retry removes only copies that still match a verified encrypted object. If cleanup contains newer or unexpected files, preserve both locations, copy those files to a safe location, merge/verify your intended contents, and explicitly resolve the recovery directory before retrying. Never discard recovery files merely because an encrypted snapshot exists.
-- The header, manifest and encrypted objects must all be retained. Lost passwords cannot be reset to decrypt existing data.
+- Keep the complete vault including any `recovery.key` file. Recovery requires a method you set up in advance.
 - Snapshot commits use flushed files and a replacement pointer. Absolute durability across hardware failure is not guaranteed. Maintain independent backups.
 
 ## Known limits before production

@@ -1,6 +1,14 @@
 # Folden: achievements and current state
 
-## Current source checkpoint — 22 December 2026
+## Development build after preview.5
+
+Version-3 vaults now offer an optional per-vault recovery code and a
+**Forgot password?** action in the dashboard and Explorer dialog. A previously
+saved code or working Windows Hello enrollment can authorize a local password
+reset. See the [beginner guide](docs/BEGINNERS_GUIDE.md#forgotten-credentials).
+The published installer does not include this feature.
+
+## Published preview — 22 December 2026
 
 Folden 0.2.0-preview.5 renames the application, installer, Start menu, Explorer
 command and walkthrough while preserving existing vault formats, local data and
@@ -256,7 +264,7 @@ pending. User screenshots and feedback are not a substitute for that test matrix
 | Nested protection | A source containing another vault is rejected |
 | Restored metadata | Original ACLs, timestamps, and other filesystem metadata are not preserved |
 | Explorer behavior | Classic context menu and shortcuts; ordinary directory double-click is not intercepted |
-| Credentials | No forgotten-password recovery or password rotation feature; copied vaults allow offline password attacks |
+| Credentials | Password reset requires prior setup in the development build. A reset cannot revoke older copies or replace a compromised data key. |
 | Open-file exposure | Same-account programs can read plaintext while open; malware may capture passwords or keys |
 | Deletion and rollback | No secure-erasure guarantee; replacing a whole vault with a complete older valid copy is not detected |
 

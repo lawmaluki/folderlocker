@@ -23,9 +23,12 @@ Folden disposable trial
 1. Click Lock existing folder and select:
 $sample
 2. Choose a test password or passphrase of at least 16 characters.
-3. Confirm. SampleFolder should disappear; SampleFolder.folderlock should remain.
+3. Tick "Create a recovery code", choose Next, save all eight groups away from
+   the folder, enter them again and continue. Confirm the folder.
+   SampleFolder should disappear. SampleFolder.folderlock should remain.
 4. Try a wrong password. SampleFolder must remain absent.
-5. Unlock using the correct credential. SampleFolder should return at the same path.
+5. Choose Forgot password? and verify the saved code. Set a different password.
+   The folder should stay locked. Unlock it with the new password.
 6. While unlocked, double-click Verify-restored.cmd in this trial folder.
    It should report PASS for all files and the empty subfolder.
 7. Edit a sample file, close its editor, then Lock folder and unlock again.
@@ -34,7 +37,7 @@ $sample
    SampleFolder.folderlock to unlock again.
 
 Only use disposable files until broader device testing and security review.
-Keep the entire .folderlock directory. There is no password reset.
+Keep the entire .folderlock directory. Recovery needs a saved code or working Windows Hello.
 Use a unique password; copied vaults can be attacked offline.
 "@
 $instructions | Set-Content -LiteralPath (Join-Path $trial 'READ-ME.txt') -Encoding UTF8

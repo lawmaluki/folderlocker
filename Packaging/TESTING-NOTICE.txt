@@ -4,7 +4,8 @@ This is a development build, not independently security-audited production softw
 Use disposable files and keep an independent backup before testing folder protection.
 
 Files are encrypted while locked. Opened files are ordinary plaintext readable by
-programs running as your Windows account. A forgotten vault password cannot be reset.
+programs running as your Windows account. Keep your password safe. Reset requires
+a previously saved recovery code or working Windows Hello enrollment.
 
 This preview creates version-3 vaults. Older builds cannot open those new vaults.
 Keep every file in each .folderlock directory. Removing the application does not

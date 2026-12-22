@@ -419,5 +419,14 @@ instances before relying on this version. Newly restored directories use owner/S
 permissions instead of preserving the original ACLs.
 
 Disk-full, power-loss and malicious concurrent-writer behavior still require
-broader testing. Removing plaintext is not secure erasure. There is no forgotten
-credential reset.
+broader testing. Removing plaintext is not secure erasure.
+
+## Password recovery in the development build
+
+Run `dotnet run --project Folderlock/Tests/Folderlock.Tests.csproj -c Release -- --recovery-tests`
+for isolated recovery checks and `dotnet run --project Tools/ShortcutChecks/ShortcutChecks.csproj -c Release`
+for the dialogs and cancellation path. Hello tests use a simulated provider.
+For a manual test, use `Try-Folderlock.cmd` with disposable files. After reset,
+verify the old password fails, the new one works, and the restored files still
+match. With a compatible device, test Hello verification and cancellation,
+then set Hello up again after a successful reset.

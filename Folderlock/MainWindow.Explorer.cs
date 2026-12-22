@@ -76,7 +76,8 @@ public sealed partial class MainWindow
                 await Run(async () => { success = await UnlockWithHello(); }, "Unlock with Windows Hello");
                 return success && key != null && HasOpenFiles && lastError == null;
             },
-            () => Run(ManageWindowsHello, "Windows Hello setup"));
+            () => Run(ManageWindowsHello, "Windows Hello setup"),
+            () => Run(PasswordRecovery, "Password recovery"));
         dialog.ShowDialog(this);
         RefreshState();
     }

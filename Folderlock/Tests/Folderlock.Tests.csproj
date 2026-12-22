@@ -17,6 +17,7 @@
     <Compile Include="../InstanceRequests.cs" Link="InstanceRequests.cs" />
     <Compile Include="../LaunchRequest.cs" Link="LaunchRequest.cs" />
     <Compile Include="../LegacyHelloKeyStore.cs" Link="LegacyHelloKeyStore.cs" />
+    <Compile Include="../PasswordRecovery.cs" Link="PasswordRecovery.cs" />
     <Compile Include="../ProtectedFolder.cs" Link="ProtectedFolder.cs" />
     <Compile Include="../SecurityFilesystem.cs" Link="SecurityFilesystem.cs" />
     <Compile Include="../ShellShortcut.cs" Link="ShellShortcut.cs" />

@@ -16,13 +16,14 @@ internal sealed class QuickVaultDialog : Form
     private readonly DesignButton open = new() { Text = "Open files", Glyph = AppGlyph.Folder };
     private readonly DesignButton lockAgain = new() { Text = "Lock again", Glyph = AppGlyph.Lock };
     private readonly DesignButton remove = new() { Text = "Remove protection", Glyph = AppGlyph.Unlock };
+    private readonly DesignButton recovery = new() { Text = "Forgot password?" };
     private readonly DesignButton helloUnlock = new() { Text = "Unlock with Windows Hello", Glyph = AppGlyph.Fingerprint };
     private readonly DesignButton helloManage = new() { Text = "Set up Windows Hello", Glyph = AppGlyph.Shield };
     private readonly Func<QuickVaultState> state;
     private readonly System.Windows.Forms.Timer refreshTimer = new() { Interval = 2000 };
     private bool running;
     internal QuickVaultDialog(Func<QuickVaultState> state, Func<string, Task<bool>> doUnlock, Func<Task> doLock, Action doOpen, Action shortcut, Func<string, Task<bool>> doRemove,
-        Func<Task<bool>>? doHelloUnlock = null, Func<Task>? doHelloManage = null)
+        Func<Task<bool>>? doHelloUnlock = null, Func<Task>? doHelloManage = null, Func<Task>? doRecovery = null)
     {
         this.state = state;
         Text = "Folden"; Font = Design.Font(14); BackColor = Design.Background; ForeColor = Design.Ink;
@@ -40,6 +41,9 @@ internal sealed class QuickVaultDialog : Form
         helloUnlock.SetBounds(24, 302, 252, 36); helloUnlock.TabIndex = 4;
         helloManage.SetBounds(288, 302, 248, 36); helloManage.TabIndex = 5;
         remove.SetBounds(24, 350, 190, 36); remove.TabIndex = 6;
+        recovery.SetBounds(288, 350, 248, 36); recovery.TabIndex = 7;
+        recovery.Visible = doRecovery != null;
+        Controls.Add(recovery);
         var link = new DesignButton { Text = "Create shortcut", Bounds = new Rectangle(24, 416, 164, 36), TabIndex = 7 };
         var helpButton = new DesignButton { Text = "Shortcuts (F1)", Bounds = new Rectangle(196, 416, 144, 36), TabIndex = 8 };
         helpButton.Click += (_, _) =>
@@ -71,6 +75,12 @@ internal sealed class QuickVaultDialog : Form
             if (doHelloUnlock != null && await doHelloUnlock()) doOpen();
         });
         helloManage.Click += async (_, _) => { if (doHelloManage != null) await Execute(doHelloManage); };
+        recovery.Click += async (_, _) =>
+        {
+            if (doRecovery == null || running) return;
+            password.Clear();
+            await Execute(doRecovery);
+        };
         lockAgain.Click += async (_, _) =>
         {
             if (MessageBox.Show(this, "Close editors using these files. Lock now to encrypt and verify changes, then remove the accessible copy?", "Lock again",
@@ -103,6 +113,8 @@ internal sealed class QuickVaultDialog : Form
     private void RefreshState()
     {
         QuickVaultState current = state();
+        recovery.Enabled = !running && !current.Removed;
+        recovery.Text = current.Authenticated ? "Password recovery" : "Forgot password?";
         if (current.Removed)
         {
             status.Text = "Protection removed"; guidance.Text = "Files remain accessible. The managed session has ended.";

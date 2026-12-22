@@ -145,7 +145,15 @@ authenticator-released PRF secret after Windows user verification.
 The old DPAPI-based Hello cache was removed. Startup still removes recognized
 completed and interrupted legacy cache files; the new `HelloPasskeys` directory
 is separate. This local cleanup does not revoke keys copied earlier or guarantee
-secure erasure. A forgotten vault password cannot be reset to recover contents.
+secure erasure.
+
+In the development build, optional recovery stores an encrypted copy of the
+vault data key in `recovery.key` inside the vault. The printable code is shown
+locally at setup. Folden does not save it as text or send it to the developer.
+If you copy it, clipboard history or sync software might keep it. Keep the code
+private and outside the vault. Resetting the password uses the code or a fresh
+verification from previously configured Windows Hello. It leaves the data key
+and recovery code unchanged. A reset cannot revoke copies of older credentials.
 
 New optional Hello setup confirms the vault password, then asks Windows to create
 and verify a local platform credential. Windows manages its PIN, face and
