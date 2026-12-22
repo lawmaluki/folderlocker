@@ -16,6 +16,19 @@ The preview.5 installer lifecycle result is recorded separately in its release
 `INSTALLER-VERIFICATION.txt`; source checks do not establish installation or
 real biometric compatibility. No real vault was used by these source checks.
 
+The final preview.5 package built from `c5b219e` passes **20 installer lifecycle
+checks** with the isolated AppId and exact published payload. This includes
+branded registration and guide packaging, both executable hosts, update from an
+owned legacy menu command, task options, foreign-directory/registration guards,
+running-app guards, uninstall and user/recovery fixture preservation. The real
+installation was retained and its original Explorer registration restored.
+
+The compatibility launcher has the same SHA-256 as the canonical apphost. Both
+hosts pass the quiet startup probe with bundled runtime lookup. The final guide
+was exported through Word and all 24 pages were inspected; it retains five
+diagrams and 13 contents links. These are local lifecycle/render checks, not a
+clean-PC or real biometric acceptance test.
+
 ## Keyboard shortcuts — 22 December 2026
 
 The desktop Release build passes with zero warnings/errors. The new offscreen

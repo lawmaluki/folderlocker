@@ -16,7 +16,7 @@ if (Test-Path -LiteralPath $registryPath) {
     $registeredOwner = (Get-ItemProperty -LiteralPath $registryPath -Name FolderlockOwner -ErrorAction SilentlyContinue).FolderlockOwner
     if ($registeredOwner -ne $owner) { throw 'An unrecognized registration already occupies Folderlock.Command. Nothing was changed.' }
 }
-$running = @(Get-Process Folden,Folderlock -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable })
+$running = @(Get-Process Folden,Folderlock -ErrorAction SilentlyContinue | Where-Object { $_.Path -in @($executable, (Join-Path $installDirectory 'Folderlock.exe')) })
 if ($running.Count -gt 0) { throw 'Close the installed Folden normally before updating Explorer integration.' }
 $output = Join-Path $PSScriptRoot ('bin\ExplorerInstall\' + [Guid]::NewGuid().ToString('N'))
 & $sdk publish (Join-Path $PSScriptRoot 'Folderlock.csproj') -c Release --self-contained false --nologo -o $output

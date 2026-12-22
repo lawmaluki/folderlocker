@@ -9,8 +9,10 @@ shortcuts usable. It includes the 24-page beginner guide and keyboard shortcuts.
 
 The renamed source passes 373 existing functional checks, 34 keyboard workflow
 checks and 17 walkthrough assertions. The refreshed video is 57 seconds and
-decoded successfully. Installer lifecycle evidence is supplied separately with
-the release; the older checkpoint statements below remain historical.
+decoded successfully. The final package from `c5b219e` passes 20 isolated
+installer lifecycle checks; its manifest and verification record accompany the
+release. The real installation and Explorer registration were retained. The
+older checkpoint statements below remain historical.
 
 See the [current test record](Folderlock/TESTING.md),
 [branding compatibility](docs/BRANDING_AND_COMPATIBILITY.md), and
