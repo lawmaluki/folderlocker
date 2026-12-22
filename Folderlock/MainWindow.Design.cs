@@ -71,7 +71,7 @@ public sealed partial class MainWindow
         Setup(create, "Create vault", CreateVault);
         Setup(select, "Open vault", SelectVault);
         Setup(unlock, "Unlock", UnlockPassword);
-        Setup(helloUnlock, "Unlock with Windows Hello", async () => { await UnlockWithHello(); });
+        Setup(helloUnlock, "Unlock with Windows Hello", UnlockWithHello);
         Setup(helloManage, "Set up Windows Hello", ManageWindowsHello);
         Setup(open, "Open files", () => { Process.Start(new ProcessStartInfo(OpenPath) { UseShellExecute = true }); return Task.CompletedTask; });
         Setup(add, "Import folder", ImportFolder);
@@ -79,9 +79,7 @@ public sealed partial class MainWindow
         Setup(removeProtection, "Remove protection", RemoveProtection);
         keyboardHelp.Click += (_, _) =>
         {
-            if (busy || closing) return;
-            using var help = new KeyboardShortcutsDialog(false);
-            help.ShowDialog(this);
+            if (!busy && !closing) KeyboardShortcuts.ShowReference(this);
         };
         hints.SetToolTip(removeProtection, "Leave verified files accessible and end this session. Keep an encrypted backup.");
         hints.SetToolTip(protect, "Encrypt an existing folder and remove its accessible copy after verification.");

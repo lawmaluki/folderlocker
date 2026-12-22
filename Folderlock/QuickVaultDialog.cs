@@ -44,9 +44,7 @@ internal sealed class QuickVaultDialog : Form
         var helpButton = new DesignButton { Text = "Shortcuts (F1)", Bounds = new Rectangle(196, 416, 144, 36), TabIndex = 8 };
         helpButton.Click += (_, _) =>
         {
-            if (running) return;
-            using var help = new KeyboardShortcutsDialog(true);
-            help.ShowDialog(this);
+            if (!running) KeyboardShortcuts.ShowReference(this);
         };
         var dashboard = new DesignButton { Text = "Back to dashboard", Bounds = new Rectangle(350, 416, 186, 36), TabIndex = 9, DialogResult = DialogResult.Cancel };
         Controls.AddRange(new Control[] { status, path, guidance, panel, unlock, open, lockAgain, helloUnlock, helloManage, remove, link, helpButton, dashboard });

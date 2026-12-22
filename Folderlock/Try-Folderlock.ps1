@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $trial = Join-Path $PSScriptRoot ('TestData\Trial-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $sample = Join-Path $trial 'SampleFolder'
 $null = New-Item -ItemType Directory -Path (Join-Path $sample 'Nested\Empty')
-[IO.File]::WriteAllText((Join-Path $sample 'hello.txt'), "Folderlock disposable test file.`r`nKeep this content unchanged for the hash check.")
+[IO.File]::WriteAllText((Join-Path $sample 'hello.txt'), "Folden disposable test file.`r`nKeep this content unchanged for the hash check.")
 [IO.File]::WriteAllText((Join-Path $sample 'Nested\notes.txt'), 'Nested folders should return to their original location.')
 [IO.File]::WriteAllBytes((Join-Path $sample 'empty.bin'), [byte[]]@())
 $bytes = New-Object byte[] (1048576 + 83)
@@ -18,7 +18,7 @@ $expected = @(Get-ChildItem -LiteralPath $sample -File -Recurse | ForEach-Object
 })
 $expected | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $trial 'expected-hashes.json') -Encoding UTF8
 $instructions = @"
-Folderlock disposable trial
+Folden disposable trial
 
 1. Click Lock existing folder and select:
 $sample
@@ -30,7 +30,7 @@ $sample
    It should report PASS for all files and the empty subfolder.
 7. Edit a sample file, close its editor, then Lock folder and unlock again.
    Verify your edit manually; the original hash check will now intentionally fail.
-8. Lock folder before closing. Reopen the app, choose Open .folderlock, and select
+8. Lock folder before closing. Reopen the app, choose Open vault, and select
    SampleFolder.folderlock to unlock again.
 
 Only use disposable files until broader device testing and security review.
@@ -45,7 +45,7 @@ Write-Host "Disposable sample: $sample"
 Write-Host 'Click Lock existing folder in the app, then select that folder.'
 if (-not $PrepareOnly) {
     # These visible windows are the interactive app and test instructions for the user.
-    Start-Process -FilePath (Join-Path $PSScriptRoot 'bin\App\Folderlock.exe') -WorkingDirectory $PSScriptRoot
+    Start-Process -FilePath (Join-Path $PSScriptRoot 'bin\App\Folden.exe') -WorkingDirectory $PSScriptRoot
     Start-Process -FilePath 'explorer.exe' -ArgumentList ('"' + $trial + '"')
     Start-Process -FilePath 'notepad.exe' -ArgumentList ('"' + (Join-Path $trial 'READ-ME.txt') + '"')
 }

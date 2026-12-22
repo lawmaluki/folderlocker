@@ -158,7 +158,7 @@ internal static class Program
     }
     private static object? Get(Form form, string field) => form.GetType().GetField(field, Private)!.GetValue(form);
     private static void Set(Form form, string field, object? value) => form.GetType().GetField(field, Private)!.SetValue(form, value);
-    private static void Refresh(MainWindow form) => ((Task)typeof(MainWindow).GetMethod("RefreshState", Private)!.Invoke(form, null)!).GetAwaiter().GetResult();
+    private static void Refresh(MainWindow form) => typeof(MainWindow).GetMethod("RefreshState", Private)!.Invoke(form, null);
     private static void PumpUntil(Func<bool> done)
     {
         var timer = System.Diagnostics.Stopwatch.StartNew();

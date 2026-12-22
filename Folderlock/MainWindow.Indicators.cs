@@ -31,20 +31,26 @@ public sealed partial class MainWindow
         statusBadge.State = state;
         statusBadge.Visible = state != FolderStatus.None;
         Text = state == FolderStatus.None ? "Folden" : "Folden — " + FolderStatusDisplay.Label(state);
-        if (!busy && lastError == null)
+        string kind = protectedFolder != null ? "Folder" : "Vault";
+        status.Text = state switch
         {
-            string kind = protectedFolder != null ? "Folder" : "Vault";
-            if (state == FolderStatus.Open) status.Text = kind + " unlocked / files accessible";
-            else if (state == FolderStatus.Locked) status.Text = kind + " locked / verified";
-            else if (state == FolderStatus.Unknown) status.Text = kind + " selected / status not checked";
-            else if (state == FolderStatus.Attention) status.Text = "Check folder / protection not confirmed";
-            if (state == FolderStatus.Attention)
-            {
-                lockVerified = false;
-            }
-        }
-        Color accent = state == FolderStatus.Locked ? Design.Success : state is FolderStatus.Open or FolderStatus.Removed
-            ? Design.Amber : state == FolderStatus.Attention ? lastError == null ? Design.Amber : Design.Error : Design.Blue;
+            FolderStatus.Working => protectedFolder == null ? "Working…" : operation + "…",
+            FolderStatus.Open => kind + " unlocked / files accessible",
+            FolderStatus.Locked => kind + " locked / verified",
+            FolderStatus.Unknown => kind + " selected / status not checked",
+            FolderStatus.Removed => "Protection removed / files accessible",
+            FolderStatus.Attention when lastError != null => "Action failed — protection not confirmed",
+            FolderStatus.Attention => "Check folder / protection not confirmed",
+            _ => "Your files. Your space."
+        };
+        if (state == FolderStatus.Attention) lockVerified = false;
+        Color accent = state switch
+        {
+            FolderStatus.Locked => Design.Success,
+            FolderStatus.Attention when lastError != null => Design.Error,
+            FolderStatus.Open or FolderStatus.Removed or FolderStatus.Attention => Design.Amber,
+            _ => Design.Blue
+        };
         status.ForeColor = state == FolderStatus.Attention ? accent : Design.Ink;
         status.AccentColor = accent;
         protectionCard.StateGlyph = state switch

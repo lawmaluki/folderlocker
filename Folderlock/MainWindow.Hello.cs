@@ -12,10 +12,9 @@ public sealed partial class MainWindow
     private HelloAvailability helloAvailability = new(false, "Select a vault to set up Windows Hello.");
     private bool HelloEnrolled => vault != null && HelloKeyStore.IsEnrolled(vault);
 
-    private void RefreshHelloControls()
+    private void RefreshHelloControls(bool enrolled)
     {
         helloAvailability = vault == null ? new(false, "Select a vault to set up Windows Hello.") : helloAuthenticator.Availability;
-        bool enrolled = HelloEnrolled;
         helloUnlock.Enabled = vault != null && key == null && !busy && enrolled && helloAvailability.Available;
         helloManage.Enabled = vault != null && !busy && (enrolled || vault.Header.Version == 3 && helloAvailability.Available);
         helloManage.Text = enrolled ? "Forget Windows Hello" : "Set up Windows Hello";

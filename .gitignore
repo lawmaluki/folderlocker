@@ -6,3 +6,5 @@ publish/
 Folderlock/TestData/
 .tools/
 artifacts/
+__pycache__/
+*.pyc

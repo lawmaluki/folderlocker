@@ -5,8 +5,8 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Folderlock;
 
-// Documentation tooling only. Render the real controls in an offscreen window,
-// starting the app's IPC server, or invoking interactive dialogs. Crypto and
+// Documentation tooling only. Render the real controls in an offscreen window
+// without starting the app's IPC server or invoking interactive dialogs. Crypto and
 // filesystem operations run against a newly created, disposable fixture.
 internal static class Program
 {
@@ -124,7 +124,7 @@ internal static class Program
     }
     private static void Capture(MainWindow window, string output, string name, string sample, string check, bool encrypted)
     {
-        Invoke(window, "RefreshState");
+        typeof(MainWindow).GetMethod("RefreshState", Private)!.Invoke(window, null);
         string badge = ((Control)Get(window, "statusBadge")!).Text;
         string? expected = name switch
         {

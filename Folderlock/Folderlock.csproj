@@ -12,12 +12,12 @@
     <Product>Folden</Product>
     <Title>Folden</Title>
     <Description>Private local folders for Windows</Description>
+    <DefaultItemExcludes>$(DefaultItemExcludes);TestData/**;Tests/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Folderlock.ShortcutChecks" />
     <PackageReference Include="DSInternals.Win32.WebAuthn" Version="3.4.0" />
     <PackageReference Include="System.Formats.Cbor" Version="10.0.16" />
-    <Compile Remove="Tests/**/*.cs" />
     <Content Include="Assets/Folderlock.ico" Link="Folderlock.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Assets/Folderlock-*.ico" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="ThirdParty/*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

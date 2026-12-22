@@ -1,7 +1,7 @@
 param([Parameter(Mandatory = $true)][string]$TrialPath)
 $ErrorActionPreference = 'Stop'
 $sample = Join-Path $TrialPath 'SampleFolder'
-if (-not (Test-Path -LiteralPath $sample -PathType Container)) { throw 'Unlock SampleFolder in Folderlock before checking it.' }
+if (-not (Test-Path -LiteralPath $sample -PathType Container)) { throw 'Unlock SampleFolder in Folden before checking it.' }
 $expected = Get-Content -LiteralPath (Join-Path $TrialPath 'expected-hashes.json') -Raw | ConvertFrom-Json
 foreach ($item in $expected) {
     $path = Join-Path $sample $item.Path

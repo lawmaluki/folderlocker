@@ -31,8 +31,7 @@ internal static class KeyboardShortcuts
         if (blocked || !owner.Enabled || Form.ActiveForm is Form active && active != owner) return true;
         if (action == KeyboardAction.Help)
         {
-            using var help = new KeyboardShortcutsDialog(owner is QuickVaultDialog);
-            help.ShowDialog(owner);
+            ShowReference(owner);
             return true;
         }
         Control? control = target(action);
@@ -45,6 +44,11 @@ internal static class KeyboardShortcuts
         return true;
     }
 
+    internal static void ShowReference(Form owner)
+    {
+        using var help = new KeyboardShortcutsDialog(owner is QuickVaultDialog);
+        help.ShowDialog(owner);
+    }
 }
 
 internal sealed class KeyboardShortcutsDialog : Form

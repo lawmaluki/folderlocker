@@ -60,7 +60,7 @@ public sealed partial class MainWindow
                 await Run(UnlockPassword, "Unlock from Explorer");
                 return key != null && HasOpenFiles && lastError == null;
             },
-            async () => await Run(LockVault, "Lock from Explorer"),
+            () => Run(LockVault, "Lock from Explorer"),
             () => Process.Start(new ProcessStartInfo(OpenPath) { UseShellExecute = true }),
             () => OfferShortcut(showSuccess: true),
             async secret =>
@@ -76,9 +76,9 @@ public sealed partial class MainWindow
                 await Run(async () => { success = await UnlockWithHello(); }, "Unlock with Windows Hello");
                 return success && key != null && HasOpenFiles && lastError == null;
             },
-            async () => await Run(ManageWindowsHello, "Windows Hello setup"));
+            () => Run(ManageWindowsHello, "Windows Hello setup"));
         dialog.ShowDialog(this);
-        await RefreshState();
+        RefreshState();
     }
     private static bool SamePath(string left, string right) => string.Equals(
         Path.TrimEndingDirectorySeparator(Path.GetFullPath(left)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(right)), StringComparison.OrdinalIgnoreCase);

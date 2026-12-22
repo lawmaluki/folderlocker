@@ -1,13 +1,30 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>disable</ImplicitUsings><DefineConstants>$(DefineConstants);FOLDERLOCK_TESTS</DefineConstants></PropertyGroup>
-  <ItemGroup><Compile Include="../Core.cs" Link="Core.cs" /><Compile Include="../ProtectedFolder.cs" Link="ProtectedFolder.cs" /><Compile Include="../LegacyHelloKeyStore.cs" Link="LegacyHelloKeyStore.cs" /><Compile Include="../SecurityFilesystem.cs" Link="SecurityFilesystem.cs" /><Compile Include="../AppInstance.cs" Link="AppInstance.cs" /><Compile Include="../LaunchRequest.cs" Link="LaunchRequest.cs" /><Compile Include="../InstanceRequests.cs" Link="InstanceRequests.cs" /><Compile Include="../VaultShortcut.cs" Link="VaultShortcut.cs" /></ItemGroup>
-  <ItemGroup><Compile Include="../ShellShortcut.cs" Link="ShellShortcut.cs" /><Compile Include="../ExplorerSelection.cs" Link="ExplorerSelection.cs" /></ItemGroup>
-  <ItemGroup><Compile Include="../AlternateStreams.cs" Link="AlternateStreams.cs" /></ItemGroup>
-  <ItemGroup><Compile Include="../FolderStatus.cs" Link="FolderStatus.cs" /><Compile Include="../ExplorerIndicator.cs" Link="ExplorerIndicator.cs" /></ItemGroup>
-  <ItemGroup><Content Include="../Assets/Folderlock-*.ico" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);FOLDERLOCK_TESTS</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../AlternateStreams.cs" Link="AlternateStreams.cs" />
+    <Compile Include="../AppInstance.cs" Link="AppInstance.cs" />
+    <Compile Include="../Core.cs" Link="Core.cs" />
+    <Compile Include="../ExplorerIndicator.cs" Link="ExplorerIndicator.cs" />
+    <Compile Include="../ExplorerSelection.cs" Link="ExplorerSelection.cs" />
+    <Compile Include="../FolderStatus.cs" Link="FolderStatus.cs" />
     <Compile Include="../HelloKeyStore.cs" Link="HelloKeyStore.cs" />
+    <Compile Include="../InstanceRequests.cs" Link="InstanceRequests.cs" />
+    <Compile Include="../LaunchRequest.cs" Link="LaunchRequest.cs" />
+    <Compile Include="../LegacyHelloKeyStore.cs" Link="LegacyHelloKeyStore.cs" />
+    <Compile Include="../ProtectedFolder.cs" Link="ProtectedFolder.cs" />
+    <Compile Include="../SecurityFilesystem.cs" Link="SecurityFilesystem.cs" />
+    <Compile Include="../ShellShortcut.cs" Link="ShellShortcut.cs" />
+    <Compile Include="../VaultShortcut.cs" Link="VaultShortcut.cs" />
     <Compile Include="../WindowsHelloAuthenticator.cs" Link="WindowsHelloAuthenticator.cs" />
+    <Content Include="../Assets/Folderlock-*.ico" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="DSInternals.Win32.WebAuthn" Version="3.4.0" />
     <PackageReference Include="System.Formats.Cbor" Version="10.0.16" />
   </ItemGroup>

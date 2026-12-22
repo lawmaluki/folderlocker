@@ -91,7 +91,7 @@ public sealed partial class MainWindow : Form
         {
             try { requestServer = new InstanceRequests(TryPostRequest); }
             catch (Exception error) { MessageBox.Show(this, "Explorer request forwarding could not start.\n\n" + error.Message, "Folden integration"); }
-            await RefreshState();
+            RefreshState();
             string root = Path.Combine(Vault.LocalRoot, "Open");
             if (Directory.Exists(root) && Directory.GetDirectories(root).Length > 0)
                 MessageBox.Show(this, "An earlier session left accessible files on this computer. Open the matching vault and unlock it to recover your work, then lock it.\n\nLocation: " + root, "Recovery needed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -107,7 +107,7 @@ public sealed partial class MainWindow : Form
     private async Task Run(Func<Task> action, string actionName = "Unlock")
     {
         if (busy) return; busy = true; operation = actionName;
-        try { await RefreshState(); UseWaitCursor = true; await action(); }
+        try { RefreshState(); UseWaitCursor = true; await action(); }
         catch (Exception ex)
         {
             lastError = ex is CryptographicException
@@ -123,75 +123,63 @@ public sealed partial class MainWindow : Form
             catch { /* Logging must not replace the operation's error. */ }
             MessageBox.Show(Form.ActiveForm ?? this, lastError + "\n\nThis action did not finish. Files may still be accessible. The error will remain in the main window.", "Folden — action failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
-        finally { UseWaitCursor = false; busy = false; await RefreshState(); }
+        finally { UseWaitCursor = false; busy = false; RefreshState(); }
     }
-    private async Task RefreshState()
+    private void RefreshState()
     {
-        bool loaded = vault != null, unlocked = key != null, leftovers = loaded && (vault!.HasWorkspace || vault.PendingCleanup.Length > 0);
-        bool canRestart = protectedFolder != null && unlocked && HasOpenFiles && lastError != null;
+        bool loaded = vault != null, unlocked = key != null;
+        bool hasOpenFiles = HasOpenFiles;
+        bool canRestart = protectedFolder != null && unlocked && hasOpenFiles && lastError != null;
         protect.Enabled = !busy && (!unlocked || canRestart);
         protect.Text = canRestart ? "Restart protection" : "Lock existing folder";
         create.Enabled = select.Enabled = !busy && !unlocked;
         password.Enabled = loaded && !unlocked && !busy;
-        unlock.Enabled = loaded && !busy && (!unlocked || (protectedFolder != null && !HasOpenFiles));
+        unlock.Enabled = loaded && !busy && (!unlocked || (protectedFolder != null && !hasOpenFiles));
         unlock.Text = unlocked ? "Recover files" : "Unlock";
         unlock.Glyph = unlocked ? AppGlyph.Refresh : AppGlyph.Unlock;
-        open.Enabled = !busy && (loaded && unlocked && HasOpenFiles || !loaded && releasedPath != null && Directory.Exists(releasedPath));
+        open.Enabled = !busy && (loaded && unlocked && hasOpenFiles || !loaded && releasedPath != null && Directory.Exists(releasedPath));
         add.Enabled = loaded && open.Enabled && protectedFolder == null;
         removeProtection.Enabled = loaded && !busy;
         lockButton.Enabled = loaded && unlocked && !busy;
         lockButton.Text = vault != null && protectedFolder == null ? "Lock vault" : "Lock folder";
-        status.Text = busy ? "Working…" : unlocked ? "Vault open" : leftovers ? "Recovery needed • files accessible" : loaded ? "Vault locked" : "Your files. Your space.";
-        status.ForeColor = Design.Ink;
-        status.AccentColor = leftovers || unlocked ? Design.Amber : lockVerified ? Design.Success : Design.Blue;
-        detail.Text = loaded ? vault!.Root : "Lock an existing folder or create a private vault to get started.";
-        notice.Text = "HOW IT WORKS\n\n" + (unlocked
-            ? "Files are ordinary plaintext while open and can be read by programs running as your Windows user. Close editors before locking. Lock vault saves an encrypted snapshot, verifies it, then removes the working copy.\n\nImported originals remain in their original location. Remove those separately only after checking your vault and backup."
-            : "Unlock with your vault password.\n\nThis is a development build. Keep backups and use test files first. A forgotten password cannot be reset to recover encrypted data.");
-        if (!loaded)
-            notice.Text = "A PRIVATE SPACE FOR YOUR FILES\n\nYour files are encrypted while locked. When opened, they are ordinary plaintext accessible to programs running as your Windows user. Lock existing folder protects a folder in place; Create vault makes a separate encrypted space.\n\nUse test files and keep an independent backup. A forgotten password cannot be reset.";
-        if (!loaded && releasedPath != null)
-        {
-            status.Text = busy ? "Working…" : "Protection removed / files accessible";
-            status.AccentColor = Design.Amber;
-            detail.Text = releasedPath;
-            notice.Text = "PROTECTION REMOVED\n\nThis is now an ordinary folder. Closing Folden will leave it accessible. The app has ended its managed session."
+        bool enrolled = HelloEnrolled;
+        RefreshHelloControls(enrolled);
+        ApplyFolderStatus();
+
+        string location = (unlocked ? protectedFolder?.FolderPath : null) ?? vault?.Root ?? releasedPath
+            ?? "Lock an existing folder or create a private vault to get started.";
+        detail.Text = vault?.IsLegacy == true ? "LEGACY FORMAT — " + location : location;
+
+        // Assign once. Each TextChanged event triggers a dashboard layout.
+        string message = GetGuidance(unlocked);
+        if (vault?.IsLegacy == true)
+            message += "\nLegacy vault: create fresh version-3 protection to receive current metadata and stream support with a new data key.";
+        else if (vault?.SupportsStreams == false)
+            message += "\nThis version-2 vault supports ordinary files only. Create fresh version-3 protection to preserve download markers and other file streams. Existing vaults are not upgraded in place.";
+        if (enrolled) message += "\n\nWindows Hello is configured for this vault on this PC. The vault password remains the fallback.";
+        if (indicatorWarning != null)
+            message += "\n\nEXPLORER INDICATOR: " + indicatorWarning + " The icon may be out of date; use this window's result. Choose Create shortcut in the compact dialog to retry.";
+        notice.Text = message;
+    }
+
+    private string GetGuidance(bool unlocked)
+    {
+        if (!busy && lastError != null)
+            return "LAST ACTION: " + operation + "\n\n" + lastError
+                + "\n\nFiles may still be accessible. If the encrypted metadata is missing and the original folder is intact, use Restart protection to preserve the old vault and protect the original with a new credential.";
+        if (vault == null && releasedPath != null)
+            return "PROTECTION REMOVED\n\nThis is now an ordinary folder. Closing Folden will leave it accessible. The app has ended its managed session."
                 + "\n\nFinal encrypted backup: " + retainedVaultPath + ". Keep the entire vault. Future edits to the ordinary folder are not added to this backup.";
-        }
+        if (vault == null)
+            return "A PRIVATE SPACE FOR YOUR FILES\n\nYour files are encrypted while locked. When opened, they are ordinary plaintext accessible to programs running as your Windows user. Lock existing folder protects a folder in place; Create vault makes a separate encrypted space.\n\nUse test files and keep an independent backup. A forgotten password cannot be reset.";
         if (protectedFolder != null)
-        {
-            status.Text = busy ? operation + "…" : unlocked ? "Folder open / files accessible" : leftovers ? "Recovery needed / files accessible" : lockVerified ? "Folder locked / verified" : "Folder selected / unlock to inspect";
-            detail.Text = unlocked ? protectedFolder.FolderPath ?? vault!.Root : vault!.Root;
-            notice.Text = "EXISTING FOLDER PROTECTION\n\n" + (unlocked
+            return "EXISTING FOLDER PROTECTION\n\n" + (unlocked
                 ? "Files are ordinary plaintext while open and can be read by programs running as your Windows user. Close all programs using them, then Lock folder to save and verify an encrypted snapshot and remove the accessible folder. If a lock fails, keep both locations and retry."
                 : "Enter the password to restore the original folder beside this .folderlock. An interrupted session may have left accessible files; authenticate to recover, then lock again.")
                 + "\n\nKeep the entire .folderlock directory. Use disposable files and an independent backup while testing. A forgotten password cannot be reset.";
-        }
-        if (!busy && lastError != null)
-        {
-            status.Text = "Action failed — protection not confirmed";
-            status.ForeColor = Design.Error;
-            notice.Text = "LAST ACTION: " + operation + "\n\n" + lastError
-                + "\n\nFiles may still be accessible. If the encrypted metadata is missing and the original folder is intact, use Restart protection to preserve the old vault and protect the original with a new credential.";
-        }
-        if (loaded && vault!.IsLegacy)
-        {
-            detail.Text = "LEGACY FORMAT — " + detail.Text;
-            notice.Text += "\nLegacy vault: create fresh version-3 protection to receive current metadata and stream support with a new data key.";
-        }
-        else if (loaded && !vault!.SupportsStreams)
-            notice.Text += "\nThis version-2 vault supports ordinary files only. Create fresh version-3 protection to preserve download markers and other file streams. Existing vaults are not upgraded in place.";
-        protectionCard.StateGlyph = busy ? AppGlyph.Refresh : lastError != null ? AppGlyph.Warning
-            : !loaded ? releasedPath != null ? AppGlyph.Unlock : AppGlyph.Shield : unlocked || leftovers ? AppGlyph.Unlock : AppGlyph.Lock;
-        protectionCard.StateColor = busy ? Design.Blue : lastError != null ? Design.Error
-            : unlocked || leftovers || !loaded && releasedPath != null ? Design.Amber : lockVerified ? Design.Success : Design.Blue;
-        protectionCard.Invalidate();
-        RefreshHelloControls();
-        if (HelloEnrolled) notice.Text += "\n\nWindows Hello is configured for this vault on this PC. The vault password remains the fallback.";
-        ApplyFolderStatus();
-        if (indicatorWarning != null)
-            notice.Text += "\n\nEXPLORER INDICATOR: " + indicatorWarning + " The icon may be out of date; use this window's result. Choose Create shortcut in the compact dialog to retry.";
-        await Task.CompletedTask;
+        return "HOW IT WORKS\n\n" + (unlocked
+            ? "Files are ordinary plaintext while open and can be read by programs running as your Windows user. Close editors before locking. Lock vault saves an encrypted snapshot, verifies it, then removes the working copy.\n\nImported originals remain in their original location. Remove those separately only after checking your vault and backup."
+            : "Unlock with your vault password.\n\nThis is a development build. Keep backups and use test files first. A forgotten password cannot be reset to recover encrypted data.");
     }
     private async Task ProtectFolder()
     {
