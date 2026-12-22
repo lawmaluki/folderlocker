@@ -30,12 +30,12 @@ internal static class FolderStatusDisplay
 
     internal static string Description(FolderStatus state) => state switch
     {
-        FolderStatus.Locked => "Last confirmed: locked and verified. Open Folderlock to check the current state.",
+        FolderStatus.Locked => "Last confirmed: locked and verified. Open Folden to check the current state.",
         FolderStatus.Open => "Last confirmed: unlocked; files are accessible. Close editors and lock again when finished.",
-        FolderStatus.Working => "Operation in progress or interrupted. Open Folderlock to check; files may be accessible.",
-        FolderStatus.Attention => "Protection is not confirmed. Files may be accessible. Open Folderlock to check or recover.",
+        FolderStatus.Working => "Operation in progress or interrupted. Open Folden to check; files may be accessible.",
+        FolderStatus.Attention => "Protection is not confirmed. Files may be accessible. Open Folden to check or recover.",
         FolderStatus.Removed => "Protection removed; ordinary files remain accessible. This vault is a retained encrypted backup.",
-        _ => "Current protection has not been checked in this session. Open Folderlock and authenticate to inspect."
+        _ => "Current protection has not been checked in this session. Open Folden and authenticate to inspect."
     };
 
     internal static string IconFile(FolderStatus state) => "Folderlock-" + (state switch

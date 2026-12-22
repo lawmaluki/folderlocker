@@ -35,14 +35,14 @@ public sealed partial class MainWindow
         // Shell requests are untrusted navigation. Never interrupt a modal or change an open vault.
         if (busy || !Enabled)
         {
-            MessageBox.Show(this, "Finish the current dialog or operation, then try the Explorer command again.", "Folderlock is busy");
+            MessageBox.Show(this, "Finish the current dialog or operation, then try the Explorer command again.", "Folden is busy");
             return;
         }
         bool ready = false;
         await Run(async () =>
         {
             string path = LaunchRequest.NormalizePath(request.Path!);
-            if (!Directory.Exists(path)) throw new DirectoryNotFoundException("This folder is missing. If the vault was moved, use Open folderlock to select its new location and create a new shortcut.");
+            if (!Directory.Exists(path)) throw new DirectoryNotFoundException("This folder is missing. If the vault was moved, use Open vault to select its new location and create a new shortcut.");
             bool current = vault != null && (SamePath(path, vault.Root) || (protectedFolder?.FolderPath is string original && SamePath(path, original)));
             if (key != null && !current) throw new InvalidOperationException("Lock the currently open folder before opening or protecting another one.");
             if (current) { ready = true; return; }
@@ -91,12 +91,12 @@ public sealed partial class MainWindow
             PublishExplorerIndicator(CurrentFolderStatus(includeBusy: false), force: true);
             if (indicatorWarning != null) throw new IOException(indicatorWarning);
             string link = VaultShortcut.Create(vault.Root, Environment.ProcessPath!);
-            if (showSuccess) MessageBox.Show(Form.ActiveForm ?? this, "Shortcut ready:\n" + link + "\n\nKeep the entire encrypted directory. The shortcut contains no files or password.", "Folderlock shortcut");
+            if (showSuccess) MessageBox.Show(Form.ActiveForm ?? this, "Shortcut ready:\n" + link + "\n\nKeep the entire encrypted directory. The shortcut contains no files or password.", "Folden shortcut");
         }
         catch (Exception error)
         {
             // A navigation failure must not invalidate a completed cryptographic operation.
-            MessageBox.Show(Form.ActiveForm ?? this, "The vault operation is unchanged, but its shortcut could not be created. Use Open folderlock to select:\n\n"
+            MessageBox.Show(Form.ActiveForm ?? this, "The vault operation is unchanged, but its shortcut could not be created. Use Open vault to select:\n\n"
                 + vault.Root + "\n\n" + error.Message, "Shortcut unavailable", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }

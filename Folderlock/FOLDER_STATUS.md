@@ -3,7 +3,7 @@
 This source build adds a text badge beside **Selected folder**, a matching state
 in the title bar, and explicit **LOCKED / UNLOCKED** labels in the compact dialog.
 It also changes the icon of the encrypted `.folderlock` directory and its
-adjacent `YourFolder — Folderlock` shortcut.
+adjacent `YourFolder — Folden` shortcut.
 
 | App badge | Explorer symbol | Meaning |
 | --- | --- | --- |

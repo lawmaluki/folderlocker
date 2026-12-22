@@ -14,7 +14,7 @@ user's command and updates the installer's remembered Explorer choice. It does n
 replace app binaries or change vaults. An unrecognized registration is preserved.
 
 Right-click the **folder itself**, then choose **Show more options** to find
-**Open / protect with Folderlock**. The blank background inside a folder has no
+**Open / protect with Folden**. The blank background inside a folder has no
 Folderlock command. Reopen the menu after enabling the integration.
 
 ## Install and try
@@ -27,11 +27,11 @@ Folderlock command. Reopen the menu after enabling the integration.
    Building needs the .NET 10 SDK; running needs the .NET 10 Desktop Runtime
    (included with the SDK). Administrator privileges are not needed.
 3. Right-click one ordinary local folder, choose **Show more options**, then
-   **Open / protect with Folderlock**. Reopen the context menu if it was already open.
+   **Open / protect with Folden**. Reopen the context menu if it was already open.
 4. For a new folder, set a password and confirm the exact path. Encryption,
    verification and removal of the accessible original use the same protection
    engine as the dashboard. Cancelling does not start protection.
-5. A padlock shortcut named `YourFolder — Folderlock` is created beside the
+5. A padlock shortcut named `YourFolder — Folden` is created beside the
    encrypted directory after successful initial protection. Double-click it to
    open the compact vault dialog. **Unlock and open** authenticates, restores or
    recovers the files, and opens their location in Explorer.

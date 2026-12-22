@@ -25,7 +25,7 @@ internal sealed class QuickVaultDialog : Form
         Func<Task<bool>>? doHelloUnlock = null, Func<Task>? doHelloManage = null)
     {
         this.state = state;
-        Text = "Folderlock"; Font = Design.Font(14); BackColor = Design.Background; ForeColor = Design.Ink;
+        Text = "Folden"; Font = Design.Font(14); BackColor = Design.Background; ForeColor = Design.Ink;
         AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(560, 480); FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent;
@@ -56,7 +56,7 @@ internal sealed class QuickVaultDialog : Form
             if (running) return;
             running = true; RefreshState(); link.Enabled = dashboard.Enabled = false;
             try { await action(); }
-            catch (Exception error) { MessageBox.Show(this, error.Message, "Folderlock", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception error) { MessageBox.Show(this, error.Message, "Folden", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             finally { running = false; link.Enabled = dashboard.Enabled = true; RefreshState(); }
         }
         unlock.Click += async (_, _) => await Execute(async () =>

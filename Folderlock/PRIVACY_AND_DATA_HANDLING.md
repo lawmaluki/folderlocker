@@ -1,4 +1,7 @@
-# Folderlock: privacy and local file processing
+# Folden: privacy and local file processing
+
+Formerly Folderlock. The compatibility data locations described below retain
+their existing names in Folden 0.2.0-preview.5.
 
 **Current-source documentation**
 

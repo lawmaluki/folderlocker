@@ -1,5 +1,21 @@
 # Try existing-folder protection
 
+## Folden preview.5 branding and source checkpoint
+
+The Folden-branded source passes all **373 existing functional checks**, **34
+keyboard checks** and **17 walkthrough assertions**. The desktop build has zero
+warnings/errors. The refreshed video decodes to 1,368 frames at 24 fps for 57
+seconds, and all eight rendered chapters were inspected.
+
+The product name and executable are Folden; compatibility identifiers and
+vault/data formats remain unchanged. Build/publish also emit a Folderlock.exe
+compatibility host for existing vault shortcuts. See
+[branding and compatibility](../docs/BRANDING_AND_COMPATIBILITY.md).
+
+The preview.5 installer lifecycle result is recorded separately in its release
+`INSTALLER-VERIFICATION.txt`; source checks do not establish installation or
+real biometric compatibility. No real vault was used by these source checks.
+
 ## Keyboard shortcuts — 22 December 2026
 
 The desktop Release build passes with zero warnings/errors. The new offscreen

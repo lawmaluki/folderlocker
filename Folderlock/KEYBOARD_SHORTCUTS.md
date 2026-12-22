@@ -1,6 +1,6 @@
 # Keyboard shortcuts on Windows 11
 
-These shortcuts work while the updated Folderlock app is focused, including on
+These shortcuts work while the updated Folden app is focused, including on
 HP Windows 11 laptops. Click **Shortcuts (F1)** in the main window or the compact
 Explorer window to see the reference. They are app shortcuts, not system-wide
 hotkeys, so they do not act while you are working in another program.
@@ -34,11 +34,11 @@ text-editing shortcuts remain available in the password field. Use the buttons
 and their confirmations for Remove protection and Hello setup/removal. In the
 compact window, Escape or Back to dashboard returns to the main window and
 leaves an open session open. **Win+L** locks the Windows screen; it does not lock
-an open Folderlock vault.
+an open Folden vault.
 
 ## Try the updated build
 
-Close the older Folderlock app normally, finishing its lock prompt if files are
+Close the older Folden app normally, finishing its lock prompt if files are
 open. In the source folder, double-click **Start-Folderlock.cmd**. Previously
 built or installed preview installers do not gain these shortcuts automatically;
 an installer containing this change must be built and installed separately.

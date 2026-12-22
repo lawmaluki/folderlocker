@@ -20,7 +20,7 @@ public sealed partial class MainWindow
         if (MessageBox.Show(Form.ActiveForm ?? this,
             "Remove protection and leave these files accessible?\n\n"
             + (protectedFolder != null ? "The original folder will be restored or kept in place." : "Files will be restored into this new folder:\n" + destination)
-            + "\n\nClose editors first. Folderlock will save and verify a final encrypted backup, then end this session. Files and their supported streams will remain readable without a password. Future edits will not be backed up automatically."
+            + "\n\nClose editors first. Folden will save and verify a final encrypted backup, then end this session. Files and their supported streams will remain readable without a password. Future edits will not be backed up automatically."
             + "\n\nThe entire encrypted vault will be retained at:\n" + vault.Root,
             "Remove protection", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
         byte[]? candidate = null;
@@ -39,7 +39,7 @@ public sealed partial class MainWindow
                 ? protectedFolder.RemoveProtection(candidate)
                 : vault.RemoveProtection(destination!, candidate));
             FinishRemoval(path, backup);
-            MessageBox.Show(Form.ActiveForm ?? this, "Protection removed. This folder stays accessible when Folderlock closes:\n\n" + path
+            MessageBox.Show(Form.ActiveForm ?? this, "Protection removed. This folder stays accessible when Folden closes:\n\n" + path
                 + "\n\nFinal encrypted backup retained at:\n" + backup, "Protection removed", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         finally { if (candidate != null) CryptographicOperations.ZeroMemory(candidate); }

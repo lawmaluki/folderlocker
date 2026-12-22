@@ -1,6 +1,6 @@
 # Rebuild the documentation demo
 
-This documentation tool captures the actual application controls in offscreen
+This documentation tool captures the actual Folden application controls in offscreen
 windows and runs the production folder encryption code on a fresh disposable
 fixture. It does not send desktop input or record the user's screen. It suppresses
 the dashboard's startup hooks, so no IPC server or recovery dialog is started.

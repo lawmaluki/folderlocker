@@ -1,21 +1,33 @@
-# Folderlock
+# Folden
 
 A Windows desktop prototype for encrypted folder vaults and existing-folder
 protection, built with C# and .NET 10.
 
-**[Download the Windows 11 x64 test preview](https://github.com/lawmaluki/folderlocker/releases/tag/v0.2.0-preview.2)**
+**[Download the Windows 11 x64 test preview](https://github.com/lawmaluki/folderlocker/releases/tag/v0.2.0-preview.5)**
 
-The current source also includes optional [Windows Hello PIN, face or fingerprint
-unlock](Folderlock/WINDOWS_HELLO.md), with the vault password as fallback. This
-feature requires a newer build; the published preview.2 installer does not include it.
+Folden (formerly Folderlock) protects supported local folders with a password and
+restores them when needed. The preview includes folder status indicators,
+[keyboard shortcuts](Folderlock/KEYBOARD_SHORTCUTS.md) and optional
+[Windows Hello PIN, face or fingerprint unlock](Folderlock/WINDOWS_HELLO.md).
+Hello requires a compatible provider and setup on that PC; the vault password
+remains the fallback. Real hardware acceptance testing is still pending.
+
+**[Read the beginner guide (PDF)](Documents/Folden-Beginners-Guide.pdf)**
+Also available as an [editable Word copy](Documents/Folden-Beginners-Guide.docx)
+and [readable on GitHub](docs/BEGINNERS_GUIDE.md).
+
+Upgrading keeps existing `.folderlock` vaults and local app data compatible. The
+installer retains the old owned installation location when updating and includes
+a `Folderlock.exe` compatibility launcher for existing padlock shortcuts.
+
 
 ## See the app in action
 
-[![Folderlock workflow: select a folder, choose a password, lock, unlock, relock, and remove protection](docs/media/folderlock-workflow.gif)](https://github.com/lawmaluki/folderlocker/releases/download/v0.2.0-preview.2/Folderlock-Workflow-0.2.0-preview.2.mp4)
+[![Folden workflow: select a folder, choose a password, lock, unlock, relock, and remove protection](docs/media/folden-workflow.gif)](https://github.com/lawmaluki/folderlocker/releases/download/v0.2.0-preview.5/Folden-Workflow-0.2.0-preview.5.mp4)
 
-**[Watch or download the full 57-second walkthrough (MP4)](https://github.com/lawmaluki/folderlocker/releases/download/v0.2.0-preview.2/Folderlock-Workflow-0.2.0-preview.2.mp4)**
+**[Watch or download the full 57-second walkthrough (MP4)](https://github.com/lawmaluki/folderlocker/releases/download/v0.2.0-preview.5/Folden-Workflow-0.2.0-preview.5.mp4)**
 · [Transcript and chapter times](docs/APP_WALKTHROUGH.md)
-· [Captions](docs/media/folderlock-workflow.vtt)
+· [Captions](docs/media/folden-workflow.vtt)
 
 The silent, captioned walkthrough uses actual app controls rendered in sequence
 and a verified encryption round trip with disposable files. It is not a live

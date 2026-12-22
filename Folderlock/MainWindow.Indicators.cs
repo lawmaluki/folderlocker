@@ -30,7 +30,7 @@ public sealed partial class MainWindow
         FolderStatus state = CurrentFolderStatus();
         statusBadge.State = state;
         statusBadge.Visible = state != FolderStatus.None;
-        Text = state == FolderStatus.None ? "Folderlock" : "Folderlock — " + FolderStatusDisplay.Label(state);
+        Text = state == FolderStatus.None ? "Folden" : "Folden — " + FolderStatusDisplay.Label(state);
         if (!busy && lastError == null)
         {
             string kind = protectedFolder != null ? "Folder" : "Vault";

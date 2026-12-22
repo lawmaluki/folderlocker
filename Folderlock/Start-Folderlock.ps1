@@ -3,10 +3,10 @@ $ErrorActionPreference = 'Stop'
 $sdk = Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'
 if (-not (Test-Path -LiteralPath $sdk)) { $sdk = (Get-Command dotnet -ErrorAction Stop).Source }
 $output = Join-Path $PSScriptRoot 'bin\App'
-$executable = Join-Path $output 'Folderlock.exe'
-$running = @(Get-Process Folderlock -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable })
+$executable = Join-Path $output 'Folden.exe'
+$running = @(Get-Process Folden,Folderlock -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable })
 if ($running.Count -gt 0) {
-    throw 'The updated Folderlock is already open. Use that window, or close it before rebuilding. No additional app or test folder was created.'
+    throw 'The updated Folden is already open. Use that window, or close it before rebuilding. No additional app or test folder was created.'
 }
 & $sdk build (Join-Path $PSScriptRoot 'Folderlock.csproj') -c Release --nologo -o $output
 if ($LASTEXITCODE -ne 0) { throw 'Folderlock did not build. See the errors above.' }

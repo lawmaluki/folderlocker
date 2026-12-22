@@ -13,10 +13,10 @@ has been published as an advertisement or sent to potential users.
 
 **Short description:** Password-protected folders for Windows.
 
-Use Folden in new marketing drafts. The current app, installer, repository and
-walkthrough still carry the Folderlock name; coordinate their rebranding before
-a public Folden launch. Domain, social-handle and trademark availability have
-not been verified.
+The app, installer, Start menu and current walkthrough use Folden. The repository
+URL and compatibility identifiers retain Folderlock so existing vaults, local data
+and shortcuts continue to work. Domain, social-handle and trademark availability
+have not been verified.
 
 ## Proposed positioning
 

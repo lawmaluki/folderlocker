@@ -4,9 +4,9 @@
 
 This guide helps you put files away, open them when you need them, and put them away again. You do not need to know technical computer terms. Start with a few unimportant copies and follow the first practice exercise before trying anything valuable.
 
-Folden is the chosen brand name. The current test app, its buttons and its installer still say **Folderlock**. This guide uses the names you will see on the screen.
+The app is now called **Folden**. Older versions were called Folderlock. Existing encrypted folders still end in **.folderlock**, and old padlock shortcuts continue to work through a compatibility launcher. You do not need to rename or convert your vaults.
 
-This edition describes the **0.2.0-preview.4** workflows and the keyboard shortcuts added in source revision **21c80d4**, updated 22 December 2026. The existing preview.4 installer does not include those later shortcuts. Use an updated build for section 15; do not assume an older GitHub download includes every feature described here.
+This edition describes **Folden 0.2.0-preview.5**, updated 22 December 2026, including keyboard shortcuts. Earlier Folderlock installers may have fewer features. Use the matching Folden test installer and check the current app's result after each action.
 
 The app is a test preview. Keep a separate backup, meaning another copy stored outside the folder you are protecting. The app cannot reset a forgotten vault password. Windows Hello is optional and needs a compatible computer; real PIN, face and fingerprint testing is still outstanding for this new feature.
 
@@ -39,12 +39,12 @@ In the PDF or Word copy, use the links in the right-hand column to jump to a sec
 | File | One item, such as a photo, a letter, a song or a PDF document. |
 | Folder | A container that can hold files and other folders. |
 | File Explorer | The Windows window used to find your files. Its usual icon is a yellow folder. |
-| App or program | Software you open to do something. Folderlock is this app. |
+| App or program | Software you open to do something. Folden is this app. |
 | Path or location | The address of a folder. For example, F:\My files\Family photos means Family photos is inside My files on drive F. Your address may be different. |
-| Vault | The encrypted storage folder kept by Folderlock. Its name ends in .folderlock. |
+| Vault | The encrypted storage folder kept by Folden. Its name ends in .folderlock. |
 | Encryption | Turning readable file contents into scrambled data that needs an approved unlock method to restore. |
 | Backup | A separate copy you keep in case the working copy is lost or damaged. A shortcut is not a backup. |
-| Session | The time during which Folderlock has opened a particular vault for you to work in. |
+| Session | The time during which Folden has opened a particular vault for you to work in. |
 
 Think of the app as a lockable box. When locking succeeds, the app saves and checks an encrypted version of the selected files, then removes its known readable working copy. When you unlock, it restores readable files so your usual programs can open them.
 
@@ -52,7 +52,7 @@ The app must read the selected files on your computer to encrypt and check them.
 
 ### What you will see beside your folder
 
-In this guide, the example folder is called **Family photos**. Before protection, you can open that ordinary folder normally. After a successful lock, the ordinary folder disappears from that location. You will instead have **Family photos.folderlock** and usually a nearby **Family photos — Folderlock** padlock shortcut.
+In this guide, the example folder is called **Family photos**. Before protection, you can open that ordinary folder normally. After a successful lock, the ordinary folder disappears from that location. You will instead have **Family photos.folderlock** and usually a nearby **Family photos — Folden** padlock shortcut.
 
 Keep the whole .folderlock folder. Do not delete files inside it, rename its internal parts or try to open those parts as documents. The shortcut only points the app to that storage folder. It contains neither your photos nor your password.
 
@@ -77,12 +77,12 @@ While a folder is open, it contains ordinary readable files. Other programs runn
 
 ### Install the current test app
 
-1. Use the preview.4 test installer supplied with this build: **Folderlock-Setup-0.2.0-preview.4-win-x64.exe**. It is for Windows 11 22H2 or newer on an x64 computer. Ask the person helping you test if you are unsure which computer you have.
+1. Use the preview.5 test installer supplied with this build: **Folden-Setup-0.2.0-preview.5-win-x64.exe**. It is for Windows 11 22H2 or newer on an x64 computer. Ask the person helping you test if you are unsure which computer you have.
 2. Double-click the installer. Double-click means press the left mouse button twice quickly on the same item. Follow the setup instructions. The package includes the software it needs; testers do not need a separate .NET installation.
-3. On the additional tasks page, leave **Add Folderlock to File Explorer** selected if you want to use the right-click command. A desktop shortcut is a separate option.
-4. Open **Folderlock** from the Windows Start menu, or double-click its desktop app shortcut if you created one.
+3. On the additional tasks page, leave **Add Folden to File Explorer** selected if you want to use the right-click command. A desktop shortcut is a separate option.
+4. Open **Folden** from the Windows Start menu, or double-click its desktop app shortcut if you created one.
 
-For the keyboard shortcuts in section 15, you need the newer build that shows **Shortcuts (F1)**. If that button is missing, ask the person helping you test for the updated app. The older preview.4 installer does not gain new features automatically. In the source project, Start-Folderlock.cmd builds and opens the updated app; ask your helper to use it if you are unfamiliar with source builds.
+The preview.5 installer includes the keyboard shortcuts in section 15 and this beginner guide. Open **Start**, **Folden**, **Folden Beginner Guide** to read the installed PDF. If Shortcuts (F1) is missing, you may be running an older Folderlock copy; close it normally and open Folden from Start.
 
 This preview is unsigned. If Windows or your organization blocks it, stop and show the exact message to the person helping you test. Do not turn off Windows protection to make it run.
 
@@ -97,7 +97,7 @@ This preview is unsigned. If Windows or your organization blocks it, stop and sh
 
 A **click** means press the left mouse button once. A **right-click** means press the right mouse button once to show a menu. A **button** is a labeled action on the screen, such as Unlock. A **field** is a box where you type, such as Password.
 
-When a folder-selection window opens, use its left-hand locations or double-click folders to reach the one you want. Click the target folder once and use the selection button. Read its address before confirming. For **Open folderlock**, select the whole folder ending in .folderlock, rather than a file inside it.
+When a folder-selection window opens, use its left-hand locations or double-click folders to reach the one you want. Click the target folder once and use the selection button. Read its address before confirming. For **Open vault**, select the whole folder ending in .folderlock, rather than a file inside it.
 
 You can use **Tab** to move between controls, **Shift + Tab** to move back, and **Enter** to activate the focused button. In the main password field, Enter starts Unlock when available. Use the labeled Cancel button if you are unsure about a confirmation.
 
@@ -108,7 +108,7 @@ The main window is also called the **dashboard**. Buttons may move lower down wh
 ```mermaid
 %% diagram:dashboard
 flowchart TD
-    A["1. Start or select<br/>Lock existing folder / Create vault / Open folderlock"] --> B["2. Check the selected folder<br/>Read the address and status"]
+    A["1. Start or select<br/>Lock existing folder / Create vault / Open vault"] --> B["2. Check the selected folder<br/>Read the address and status"]
     B --> C["3. Open it when needed<br/>Password + Unlock / configured Windows Hello"]
     C --> D["4. Work, then finish<br/>Open files / Import folder / Lock folder or Lock vault"]
     D --> E["Read the result or error"]
@@ -116,7 +116,7 @@ flowchart TD
 
 | Area | What to look for |
 | --- | --- |
-| Starting buttons | Lock existing folder starts new protection. Create vault makes separate storage. Open folderlock selects storage you already created. |
+| Starting buttons | Lock existing folder starts new protection. Create vault makes separate storage. Open vault selects storage you already created. |
 | Selected folder | The address tells you which folder or vault the app is handling. Read it before acting. The badge shows its current status. |
 | Password area | Enter the vault password here to unlock. The eye button shows or hides what you typed. Windows Hello controls appear here when applicable. |
 | Folder actions | Open files browses readable files. Import folder copies into a separate open vault. Lock folder or Lock vault finishes a working session. |
@@ -131,7 +131,7 @@ You can have many locked vaults stored on disk. The app manages one open vault a
 Use **Lock existing folder** when you want your selected ordinary folder to require an unlock before it becomes available again.
 
 1. Close programs using the files and check your independent backup.
-2. In Folderlock, click **Lock existing folder**.
+2. In Folden, click **Lock existing folder**.
 3. Select Practice folder, or another ordinary local folder containing only disposable test copies. Check the address, then confirm the selection.
 4. The app first checks whether the folder can be handled. If it reports a problem, stop and read the message. A failed check does not mean the folder is locked.
 5. In **Set your password**, enter a unique password or passphrase of at least 16 characters. Characters include letters, spaces and symbols. A password made only of numbers is not accepted. A passphrase is several words used as one password; use randomly chosen words rather than a familiar saying.
@@ -155,7 +155,7 @@ Choose **No** if you are unsure. Choose **Yes** only after checking that the acc
 
 ### Open your protected folder with its password
 
-1. Open Folderlock and click **Open folderlock**. Select the whole matching .folderlock folder. Alternatively, double-click its nearby padlock shortcut to use the smaller window explained in section 9.
+1. Open Folden and click **Open vault**. Select the whole matching .folderlock folder. Alternatively, double-click its nearby padlock shortcut to use the smaller window explained in section 9.
 2. Check the selected address. A freshly selected vault may say **NOT CHECKED**. This means its protection has not yet been confirmed in this app session.
 3. Type your vault password in **Password**. Use the eye button if you need to check for a typing mistake.
 4. Click **Unlock**. Wait until the app reports **UNLOCKED** and the ordinary folder has been restored.
@@ -169,7 +169,7 @@ If **Recover files** or **Recover and open** appears, the app already has an aut
 
 1. Save your work in the usual program.
 2. Close the programs editing or viewing files from that folder. This helps the app check and remove its readable working copy safely.
-3. Return to Folderlock and click **Lock folder**. For a separate vault, the button says **Lock vault**. In the smaller window, use **Lock again** and confirm you have closed editors.
+3. Return to Folden and click **Lock folder**. For a separate vault, the button says **Lock vault**. In the smaller window, use **Lock again** and confirm you have closed editors.
 4. Wait for the completed, verified lock and **LOCKED** status. Check the result rather than assuming a button click completed the job.
 
 You do not need to type the password again to lock an already-open session. The app already has the information needed for that session. Authentication is needed when opening a locked vault again.
@@ -224,8 +224,8 @@ Windows Hello is Windows’ own way of checking that it is you, using a Windows 
 
 | Prompt you see | What you enter or do |
 | --- | --- |
-| Password inside Folderlock | Enter the vault password you created for that vault. |
-| Set up Windows Hello inside Folderlock | First confirm that same vault password. |
+| Password inside Folden | Enter the vault password you created for that vault. |
+| Set up Windows Hello inside Folden | First confirm that same vault password. |
 | Windows’ own security prompt | Use the Windows PIN, face or fingerprint method Windows offers. Do not enter a vault password into a Windows PIN box. |
 
 Hello setup is optional, applies to one vault on this PC, and requires both a compatible vault and a compatible Windows provider. A computer having a fingerprint reader or a Windows PIN does not guarantee that this particular feature is supported. Setup is for newly created version-3 vaults; older vaults may need fresh protection with help from the tester or developer.
@@ -248,7 +248,7 @@ This is a new test feature. Automated checks have been run, but a real person st
 
 Canceling Hello does not unlock the files. If the method is unavailable or verification fails, use your vault password. Moving to another computer, resetting Windows Hello or losing access to the device can make this convenience method unavailable.
 
-Windows handles the PIN, face and fingerprint information. Folderlock does not receive the Windows PIN or biometric template. Keep the vault password safely; Hello is not a portable replacement for it or a promise of recovery after a forgotten password.
+Windows handles the PIN, face and fingerprint information. Folden does not receive the Windows PIN or biometric template. Keep the vault password safely; Hello is not a portable replacement for it or a promise of recovery after a forgotten password.
 
 ### Remove the saved Hello option
 
@@ -279,10 +279,10 @@ The selected app view refreshes visible checks about every two seconds. It does 
 
 1. In File Explorer, find the actual folder you want to use. Right-click its name or icon, rather than the empty background inside it.
 2. On Windows 11, choose **Show more options** if necessary.
-3. Click **Open / protect with Folderlock**.
+3. Click **Open / protect with Folden**.
 4. An ordinary unprotected folder starts the protection steps. A recognized vault or matching protected folder opens the smaller control window. Read the selected address before proceeding.
 
-If the command is missing, open the Windows Start menu, find **Folderlock**, then choose **Enable Folderlock in File Explorer**. The installer also includes Enable-ExplorerIntegration.cmd in its installation folder. After enabling, try the folder’s right-click menu again. If your organization blocks registration, report the message.
+If the command is missing, open the Windows Start menu, find **Folden**, then choose **Enable Folden in File Explorer**. The installer also includes Enable-ExplorerIntegration.cmd in its installation folder. After enabling, try the folder’s right-click menu again. If your organization blocks registration, report the message.
 
 ### Use the small control window
 
@@ -302,9 +302,9 @@ If the command is missing, open the Windows Start menu, find **Folderlock**, the
 
 ### Know which shortcut you have
 
-The **desktop app shortcut** opens the program. A **folder’s padlock shortcut**, usually named Family photos — Folderlock, opens that particular encrypted folder in the small control window. Neither is a backup.
+The **desktop app shortcut** opens the program. A **folder’s padlock shortcut**, usually named Family photos — Folden, opens that particular encrypted folder in the small control window. Neither is a backup.
 
-If the padlock shortcut is missing or broken, open the app, choose Open folderlock and select the encrypted folder at its current address. Use the right-click workflow to reach Create shortcut and rebuild the pointer. The app preserves unrelated shortcuts instead of replacing them; if a name is occupied it may use a fallback name or report a problem. A shortcut failure does not by itself mean encryption failed.
+If the padlock shortcut is missing or broken, open the app, choose Open vault and select the encrypted folder at its current address. Use the right-click workflow to reach Create shortcut and rebuild the pointer. The app preserves unrelated shortcuts instead of replacing them; if a name is occupied it may use a fallback name or report a problem. A shortcut failure does not by itself mean encryption failed.
 
 ## 10. Remove protection
 
@@ -324,7 +324,7 @@ flowchart TD
 3. Close editors. Click **Remove protection**.
 4. Read the warning. It says the original folder will be restored or kept in place and identifies the encrypted backup that will remain. Click **OK** to continue, or **Cancel** to leave protection in place.
 5. Wait for **Protection removed**. Check the ordinary folder address shown. Open a sample file to confirm it is the copy you expect.
-6. Close the app. The ordinary folder remains accessible without a Folderlock password. Keep the final encrypted backup and its password.
+6. Close the app. The ordinary folder remains accessible without a Folden password. Keep the final encrypted backup and its password.
 
 ### For a separate vault
 
@@ -386,11 +386,11 @@ Earlier encrypted versions may be retained, so the vault can grow. Removing a fi
 
 ### Update the app
 
-Close Folderlock normally first, finishing the lock prompt if files are open. Run the newer installer supplied by your tester or developer. Keep your vaults and backups. A newer app does not automatically convert every older vault to the newest format.
+Close Folden normally first, finishing the lock prompt if files are open. Run the newer installer supplied by your tester or developer. Keep your vaults and backups. A newer app does not automatically convert every older vault to the newest format.
 
 ### Uninstall the app
 
-If you want ordinary access to files afterward, use Remove protection successfully first. Then close the app normally and go to Windows **Settings**, **Apps**, **Installed apps**, **Folderlock**, **Uninstall**.
+If you want ordinary access to files afterward, use Remove protection successfully first. Then close the app normally and go to Windows **Settings**, **Apps**, **Installed apps**, **Folden**, **Uninstall**.
 
 Uninstalling removes the program; it does not automatically unlock vaults or erase your encrypted directories, working/recovery data or user-created padlock shortcuts. You may need to reinstall a compatible app to open a retained vault. Keep the complete encrypted directory and password.
 
@@ -408,7 +408,7 @@ Try each task with disposable files. After every action, check both the app’s 
 4. Edit the note, save it and close the editor. Lock again, unlock again and confirm the edit survived.
 5. Try the padlock shortcut and the right-click command. Confirm which folder address each selects.
 6. If your PC supports the new Hello option, set it up on this disposable vault. Cancel one unlock attempt and check that no files are restored; then complete one successfully. Test the password separately as fallback.
-7. Remove protection. Confirm the ordinary files still open after closing Folderlock and that the final encrypted backup remains.
+7. Remove protection. Confirm the ordinary files still open after closing Folden and that the final encrypted backup remains.
 8. Separately create a disposable vault, unlock it, import a spare folder and lock it. Confirm the original imported folder outside the vault still opens; this reinforces that importing is copying.
 9. Check that you can explain LOCKED, UNLOCKED, NOT CHECKED and CHECK FOLDER before moving on to more valuable material.
 10. In the updated app, open Shortcuts (F1). Practise Ctrl+Shift+U, your password and Enter to unlock; Ctrl+E to open files; and Ctrl+Shift+L after closing editors to lock again. Wait for LOCKED. Try this in the main window and in the smaller Explorer window.
@@ -428,7 +428,7 @@ This list includes buttons whose wording changes with the selected workflow. A d
 | **Lock existing folder** | Start protecting a normal folder you already have. |
 | **Restart protection** | Create fresh protection for a checked, accessible original after certain failures, preserving the old vault. |
 | **Create vault** | Make a separate empty encrypted space; also confirms password setup for that space. |
-| **Open folderlock** | Select an existing whole .folderlock directory. Selecting it alone does not unlock it. |
+| **Open vault** | Select an existing whole .folderlock directory. Selecting it alone does not unlock it. |
 | **Password / Confirm password** | Type the vault password, and repeat it during creation. |
 | **Eye / Show password / Hide password** | Reveal or hide the text you are typing. This is not authentication. |
 | **Generate password** | Fill both creation fields with a generated password. Reveal and record it safely. |
@@ -454,7 +454,7 @@ This list includes buttons whose wording changes with the selected workflow. A d
 
 A **keyboard shortcut**, also called a **hotkey**, lets you perform an action by pressing keys instead of clicking a button. It is different from the padlock shortcut icon in File Explorer, which is a pointer you double-click.
 
-Click **Shortcuts (F1)** in the main window or the smaller Explorer window to see the shortcuts available there. These keys work only while Folderlock is the window you are using. If you are typing in another program, switch back to Folderlock first. They do not control Folderlock from the background.
+Click **Shortcuts (F1)** in the main window or the smaller Explorer window to see the shortcuts available there. These keys work only while Folden is the window you are using. If you are typing in another program, switch back to Folden first. They do not control Folden from the background.
 
 ### How to press a key combination
 
@@ -468,7 +468,7 @@ For **Ctrl+Shift+L**, hold down **Ctrl** and **Shift**, press the letter **L** o
 | --- | --- |
 | **Ctrl+Shift+O** | **Main:** Lock existing folder, or Restart protection when that button is available. Read the selection and confirmation as usual. |
 | **Ctrl+N** | **Main:** Create a new separate vault. |
-| **Ctrl+O** | **Main:** Open folderlock to select an existing encrypted .folderlock directory. Selecting it does not unlock it. |
+| **Ctrl+O** | **Main:** Open vault to select an existing encrypted .folderlock directory. Selecting it does not unlock it. |
 | **Ctrl+Shift+U** | **Both:** Put the typing cursor in the Password field. This does not reveal the password or unlock anything. |
 | **Enter** | After typing in the Password field, unlock when available. The smaller window also opens the restored files. |
 | **Ctrl+Shift+H** | **Both:** Unlock with Windows Hello after it has been set up for this vault on a compatible PC. Complete Windows’ own verification. |
@@ -479,10 +479,10 @@ For **Ctrl+Shift+L**, hold down **Ctrl** and **Shift**, press the letter **L** o
 
 ### A simple routine to practise
 
-1. Select your disposable test vault and switch to the Folderlock window.
+1. Select your disposable test vault and switch to the Folden window.
 2. Press **Ctrl+Shift+U**. Type the vault password, release any held keys and press **Enter**. Wait for UNLOCKED.
 3. In the main window, press **Ctrl+E** to browse the readable files. The smaller Explorer window already opens them after a successful unlock.
-4. Make a small change, save it and close the editor. Switch back to Folderlock.
+4. Make a small change, save it and close the editor. Switch back to Folden.
 5. Press **Ctrl+Shift+L**. In the smaller window, read and accept the Lock again confirmation. Wait for the app to report **LOCKED**.
 
 Close editors before using the lock shortcut, just as you would before clicking Lock folder. A key press starts an action; check the completed result to know it succeeded.
@@ -491,11 +491,11 @@ Close editors before using the lock shortcut, just as you would before clicking 
 
 On some HP laptops, the top row of keys controls hardware functions by default. If pressing F1 does not open the reference, try **Fn+F1**. You can always click **Shortcuts (F1)** instead. The Ctrl combinations above do not require Fn, and you do not need to change BIOS settings to use them.
 
-**Win+L** locks the Windows screen. It does not lock an open Folderlock folder. Use **Ctrl+Shift+L** in Folderlock and check LOCKED before relying on its protection.
+**Win+L** locks the Windows screen. It does not lock an open Folden folder. Use **Ctrl+Shift+L** in Folden and check LOCKED before relying on its protection.
 
 ### If a shortcut does nothing
 
-Check that you are using the updated app, that the correct Folderlock window is active, and that the matching button is available. A disabled action stays unavailable from the keyboard. Main-only actions do not run in the smaller window; choose Back to dashboard first.
+Check that you are using the updated app, that the correct Folden window is active, and that the matching button is available. A disabled action stays unavailable from the keyboard. Main-only actions do not run in the smaller window; choose Back to dashboard first.
 
 Finish or cancel any open dialog and wait for the current operation to complete. Hotkeys do not interrupt an operation or act through another dialog. They do not skip passwords, Windows Hello verification or existing confirmations.
 
@@ -503,4 +503,4 @@ Use **Tab** and **Shift+Tab** to reach other controls, including Remove protecti
 
 ## About this guide
 
-The diagrams are simplified teaching aids, not screenshots. Labels match the current app; positions and available controls depend on window size, state and version. Based on application source and the project’s status, privacy, Hello, removal, keyboard and tester guides at revision 21c80d4. Project: https://github.com/lawmaluki/folderlocker.
+The diagrams are simplified teaching aids, not screenshots. Labels match the current app; positions and available controls depend on window size, state and version. Based on application source and the project’s status, privacy, Hello, removal, keyboard and tester guides for Folden 0.2.0-preview.5. Project: https://github.com/lawmaluki/folderlocker.

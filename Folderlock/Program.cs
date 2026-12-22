@@ -30,16 +30,16 @@ internal static class Program
         using var installerGuard = new System.Threading.Mutex(false, @"Local\Folderlock.InstallerGuard");
         LaunchRequest request;
         try { request = LaunchRequest.Parse(args); }
-        catch (ArgumentException error) { MessageBox.Show(error.Message, "Folderlock request", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        catch (ArgumentException error) { MessageBox.Show(error.Message, "Folden request", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
         using var instance = AppInstance.TryAcquire();
         if (instance == null)
         {
             if (!InstanceRequests.Send(request).GetAwaiter().GetResult())
-                MessageBox.Show("Folderlock could not accept this request. Finish the current dialog or operation and retry. If an older build is running, close it normally and start this version.", "Folderlock already open", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Folden could not accept this request. Finish the current dialog or operation and retry. If an older build is running, close it normally and start this version.", "Folden already open", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         bool anotherInstance = false;
-        foreach (Process process in Process.GetProcessesByName("Folderlock"))
+        foreach (Process process in new[] { "Folden", "Folderlock" }.SelectMany(Process.GetProcessesByName))
         {
             using (process)
                 if (process.Id != Environment.ProcessId)
@@ -50,21 +50,21 @@ internal static class Program
         }
         if (anotherInstance)
         {
-            MessageBox.Show("Another Folderlock process is still running. Close every Folderlock window and start this version again. The security update will not run alongside an older process.",
-                "Close older Folderlock process", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("Another Folden process is still running. Close every Folden window and start this version again. The security update will not run alongside an older process.",
+                "Close older Folden process", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         int removedHelloKeys;
         try { removedHelloKeys = LegacyHelloKeyStore.RemoveAll(); }
         catch (Exception error)
         {
-            MessageBox.Show("Folderlock could not remove old Windows Hello key caches, so it will not start. Resolve the file access problem and try again.\n\n" + error.Message,
-                "Folderlock security check failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Folden could not remove old Windows Hello key caches, so it will not start. Resolve the file access problem and try again.\n\n" + error.Message,
+                "Folden security check failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
         if (removedHelloKeys > 0)
             MessageBox.Show(
-                "Windows Hello key caches from an older Folderlock version were removed because other programs running as your Windows user could bypass its prompt.\n\nUse your vault password. Removing these files cannot revoke copies made earlier or guarantee secure erasure. If an old vault used Hello, create a fresh vault with a new password, verify it, and retire the old vault and its backups.",
+                "Windows Hello key caches from an older Folden version were removed because other programs running as your Windows user could bypass its prompt.\n\nUse your vault password. Removing these files cannot revoke copies made earlier or guarantee secure erasure. If an old vault used Hello, create a fresh vault with a new password, verify it, and retire the old vault and its backups.",
                 "Legacy Windows Hello keys removed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         Application.Run(new MainWindow(request));
     }
@@ -90,7 +90,7 @@ public sealed partial class MainWindow : Form
         Shown += async (_, _) =>
         {
             try { requestServer = new InstanceRequests(TryPostRequest); }
-            catch (Exception error) { MessageBox.Show(this, "Explorer request forwarding could not start.\n\n" + error.Message, "Folderlock integration"); }
+            catch (Exception error) { MessageBox.Show(this, "Explorer request forwarding could not start.\n\n" + error.Message, "Folden integration"); }
             await RefreshState();
             string root = Path.Combine(Vault.LocalRoot, "Open");
             if (Directory.Exists(root) && Directory.GetDirectories(root).Length > 0)
@@ -121,7 +121,7 @@ public sealed partial class MainWindow : Form
                 File.AppendAllText(Path.Combine(log, "errors.log"), DateTimeOffset.Now.ToString("O") + " " + actionName + "\n" + ex + "\n\n");
             }
             catch { /* Logging must not replace the operation's error. */ }
-            MessageBox.Show(Form.ActiveForm ?? this, lastError + "\n\nThis action did not finish. Files may still be accessible. The error will remain in the main window.", "Folderlock — action failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(Form.ActiveForm ?? this, lastError + "\n\nThis action did not finish. Files may still be accessible. The error will remain in the main window.", "Folden — action failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally { UseWaitCursor = false; busy = false; await RefreshState(); }
     }
@@ -155,7 +155,7 @@ public sealed partial class MainWindow : Form
             status.Text = busy ? "Working…" : "Protection removed / files accessible";
             status.AccentColor = Design.Amber;
             detail.Text = releasedPath;
-            notice.Text = "PROTECTION REMOVED\n\nThis is now an ordinary folder. Closing Folderlock will leave it accessible. The app has ended its managed session."
+            notice.Text = "PROTECTION REMOVED\n\nThis is now an ordinary folder. Closing Folden will leave it accessible. The app has ended its managed session."
                 + "\n\nFinal encrypted backup: " + retainedVaultPath + ". Keep the entire vault. Future edits to the ordinary folder are not added to this backup.";
         }
         if (protectedFolder != null)
@@ -243,7 +243,7 @@ public sealed partial class MainWindow : Form
     }
     private async Task CreateVault()
     {
-        using var dialog = new SaveFileDialog { Title = "Choose a new vault name and location", Filter = "Folderlock vault folder|*.folderlock", AddExtension = true, FileName = "Private.folderlock" };
+        using var dialog = new SaveFileDialog { Title = "Choose a new vault name and location", Filter = "Folden vault folder|*.folderlock", AddExtension = true, FileName = "Private.folderlock" };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         using var credentials = new PasswordDialog();
         if (credentials.ShowDialog(this) != DialogResult.OK) return;
@@ -310,7 +310,7 @@ public sealed partial class MainWindow : Form
         string source = Path.GetFullPath(dialog.SelectedPath), workspace = vault!.Workspace, destination = Path.Combine(workspace, new DirectoryInfo(source).Name);
         static bool Within(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase) || a.StartsWith(b.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         if (Within(source, vault.Root) || Within(vault.Root, source) || Within(source, Vault.LocalRoot) || Within(Vault.LocalRoot, source))
-            throw new IOException("Choose a folder outside the vault and Folderlock's working folders.");
+            throw new IOException("Choose a folder outside the vault and Folden's working folders.");
         if (Directory.Exists(destination) || File.Exists(destination)) throw new IOException("A folder with that name is already in your vault.");
         await Task.Run(() =>
         {
@@ -343,7 +343,7 @@ public sealed partial class MainWindow : Form
         if (key != null)
         {
             e.Cancel = true;
-            if (MessageBox.Show(this, "Close editors using vault files, then choose OK to encrypt your changes and close Folderlock.", "Lock before closing", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+            if (MessageBox.Show(this, "Close editors using vault files, then choose OK to encrypt your changes and close Folden.", "Lock before closing", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
             await Run(LockVault, "Lock before closing");
             if (key != null)
             {

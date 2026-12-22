@@ -28,7 +28,7 @@ public sealed partial class MainWindow
     private readonly AppCanvas canvas = new();
     private readonly Panel surface = new();
     private readonly BrandIcon brand = new();
-    private readonly Label title = new() { Text = "Folderlock" };
+    private readonly Label title = new() { Text = "Folden" };
     private readonly Label subtitle = new() { Text = "Your files, private while locked." };
     private readonly Label selectionLabel = new() { Text = "Selected folder" };
     private readonly FolderStatusBadge statusBadge = new();
@@ -43,7 +43,7 @@ public sealed partial class MainWindow
     private void InitializeDesign()
     {
         SuspendLayout();
-        Text = "Folderlock";
+        Text = "Folden";
         AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
         DoubleBuffered = true; BackColor = Design.Background; ForeColor = Design.Ink;
         Font = Design.Font(14);
@@ -69,7 +69,7 @@ public sealed partial class MainWindow
         protectionCard.Controls.AddRange(new Control[] { status, detail, passwordLabel, passwordPanel, unlock, helloUnlock, helloManage });
         Setup(protect, "Lock existing folder", ProtectFolder);
         Setup(create, "Create vault", CreateVault);
-        Setup(select, "Open folderlock", SelectVault);
+        Setup(select, "Open vault", SelectVault);
         Setup(unlock, "Unlock", UnlockPassword);
         Setup(helloUnlock, "Unlock with Windows Hello", async () => { await UnlockWithHello(); });
         Setup(helloManage, "Set up Windows Hello", ManageWindowsHello);

@@ -1,4 +1,24 @@
-# Folderlock: achievements and current state
+# Folden: achievements and current state
+
+## Current source checkpoint — 22 December 2026
+
+Folden 0.2.0-preview.5 renames the application, installer, Start menu, Explorer
+command and walkthrough while preserving existing vault formats, local data and
+installation identifiers. A compatibility launcher keeps old Folderlock padlock
+shortcuts usable. It includes the 24-page beginner guide and keyboard shortcuts.
+
+The renamed source passes 373 existing functional checks, 34 keyboard workflow
+checks and 17 walkthrough assertions. The refreshed video is 57 seconds and
+decoded successfully. Installer lifecycle evidence is supplied separately with
+the release; the older checkpoint statements below remain historical.
+
+See the [current test record](Folderlock/TESTING.md),
+[branding compatibility](docs/BRANDING_AND_COMPATIBILITY.md), and
+[preview.5 release notes](Packaging/RELEASE-NOTES-0.2.0-preview.5.md).
+Real Hello gestures, clean-PC acceptance, signing and broader failure testing
+remain outstanding. This is a test preview.
+
+## Historical checkpoints
 
 **Status date: 14 December 2026**
 

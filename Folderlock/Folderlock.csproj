@@ -7,6 +7,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/Folderlock.ico</ApplicationIcon>
+    <AssemblyName>Folden</AssemblyName>
+    <RootNamespace>Folderlock</RootNamespace>
+    <Product>Folden</Product>
+    <Title>Folden</Title>
+    <Description>Private local folders for Windows</Description>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Folderlock.ShortcutChecks" />
@@ -18,4 +23,11 @@
     <Content Include="ThirdParty/*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Old vault shortcuts still target Folderlock.exe. Both hosts load Folden.dll. -->
+  <Target Name="LegacyBuildLauncher" AfterTargets="Build" Condition="Exists('$(TargetDir)Folden.exe')">
+    <Copy SourceFiles="$(TargetDir)Folden.exe" DestinationFiles="$(TargetDir)Folderlock.exe" />
+  </Target>
+  <Target Name="LegacyPublishLauncher" AfterTargets="Publish" Condition="Exists('$(PublishDir)Folden.exe')">
+    <Copy SourceFiles="$(PublishDir)Folden.exe" DestinationFiles="$(PublishDir)Folderlock.exe" />
+  </Target>
 </Project>

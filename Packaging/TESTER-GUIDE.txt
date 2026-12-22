@@ -1,13 +1,13 @@
-FOLDERLOCK TEST PREVIEW
-Version: 0.2.0-preview.4
+FOLDEN TEST PREVIEW
+Version: 0.2.0-preview.5
 
 INSTALL
-Run Folderlock-Setup-0.2.0-preview.4-win-x64.exe on Windows 11 22H2 or newer.
+Run Folden-Setup-0.2.0-preview.5-win-x64.exe on Windows 11 22H2 or newer.
 This package contains the required .NET runtime; no SDK or separate runtime install
 is needed. Installation is per Windows user. Explorer integration is optional.
-On the installer's additional tasks page, leave "Add Folderlock to File Explorer"
+On the installer's additional tasks page, leave "Add Folden to File Explorer"
 selected if you want the right-click command. The desktop shortcut is a separate option.
-If the menu is missing later, choose Start > Folderlock > Enable Folderlock in
+If the menu is missing later, choose Start > Folden > Enable Folden in
 File Explorer, or run Enable-ExplorerIntegration.cmd from the installation folder.
 Right-click the folder itself, then Show more options; the command is not added to
 the blank background inside an open folder.
@@ -19,8 +19,8 @@ do not disable protection. This file has not been tested on a clean friend's PC 
 FIRST TEST - USE DISPOSABLE FILES
 1. Make a new ordinary local folder containing copies of a few unimportant files.
    Keep an independent copy outside that folder. Close any editors using the files.
-2. Open Folderlock from Start, or right-click the folder > Show more options >
-   Open / protect with Folderlock if the Explorer option was installed.
+2. Open Folden from Start, or right-click the folder > Show more options >
+   Open / protect with Folden if the Explorer option was installed.
 3. Choose Lock existing folder. Use a unique password/passphrase of 16+ characters,
    containing more than numbers. Record it somewhere safe; it cannot be reset.
 4. Confirm protection and wait for a verified lock. The accessible original folder
@@ -32,6 +32,19 @@ FIRST TEST - USE DISPOSABLE FILES
 7. Try Remove protection. Confirm it leaves ordinary files accessible after closing
    the app, while retaining the final encrypted backup. For separate vaults choose
    a new output folder. Existing output folders are never overwritten.
+
+KEYBOARD SHORTCUTS
+F1 (or Fn+F1 on some HP keyboards) opens the reference. Ctrl+Shift+U focuses the
+password, Enter unlocks, Ctrl+E browses open files, Ctrl+Shift+L locks again, and
+Ctrl+Shift+H uses configured Windows Hello. Shortcuts work while Folden is focused.
+Read Folden-Beginners-Guide.pdf (also on the Start menu) for all actions and hotkeys.
+
+UPGRADING FROM FOLDERLOCK
+Folden is the new name. Existing .folderlock vaults, local app data and saved Hello
+records retain their compatibility identifiers. An existing installation stays in
+its owned folder; a new install defaults to Programs\Folden. The compatibility
+Folderlock.exe launcher preserves old padlock shortcuts; new shortcuts say Folden.
+No vault is moved, converted, unlocked or erased by installation.
 
 OPTIONAL WINDOWS HELLO
 Use a disposable version-3 vault. Choose Set up Windows Hello and confirm the
@@ -50,8 +63,8 @@ Imported originals stay accessible. Files are plaintext while open. Directory
 streams and several special/system/cloud-backed file types remain unsupported.
 
 UPDATE / UNINSTALL
-Close Folderlock normally first. Rerun a newer installer to update. Uninstall using
-Windows Settings > Apps > Installed apps > Folderlock. Vaults, working/recovery
+Close Folden normally first. Rerun a newer installer to update. Uninstall using
+Windows Settings > Apps > Installed apps > Folden. Vaults, working/recovery
 data and user-created padlock shortcuts are retained. Reinstall to access them.
 Uninstall does not automatically unlock folders or erase encrypted snapshots.
 

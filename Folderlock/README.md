@@ -1,4 +1,6 @@
-# Folderlock
+# Folden
+
+Formerly Folderlock. Existing `.folderlock` vaults and app-data locations remain compatible.
 
 A Windows desktop development prototype for encrypted folder vaults and existing-folder protection, built with C#, .NET 10 and Windows Forms. Windows 11 is the initial target. Optional Windows Hello unlock uses a platform-authenticator encryption secret; the vault password remains the fallback. See [WINDOWS_HELLO.md](WINDOWS_HELLO.md) for compatibility and testing limits.
 
@@ -17,7 +19,7 @@ Folderlock is focused and require the updated build.
 ## Lock an existing folder
 
 **From Explorer:** install the per-user menu with `../Install-ExplorerIntegration.cmd`,
-then right-click a folder → **Show more options** → **Open / protect with Folderlock**.
+then right-click a folder → **Show more options** → **Open / protect with Folden**.
 New protection creates a padlock shortcut that opens the compact unlock/lock-again
 dialog. See [EXPLORER.md](EXPLORER.md) for the complete workflow and limitations.
 
@@ -32,7 +34,7 @@ unique password or passphrase of at least 16 characters. The app moves the
 folder into staging within a sibling `YourFolder.folderlock`, encrypts and verifies
 a snapshot, then removes the accessible staging copy. **Unlock** restores the
 folder at its original location. Use **Lock folder** after editing. On later runs,
-choose **Open .folderlock** to select the encrypted sibling.
+choose **Open vault** to select the encrypted sibling.
 
 Numeric-only passwords, including Unicode numbers, are not accepted for new vaults.
 For optional Windows PIN, face or fingerprint unlock, choose **Set up Windows

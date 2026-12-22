@@ -13,18 +13,18 @@ internal static class VaultShortcut
         executable = LaunchRequest.NormalizePath(executable);
         if (!Directory.Exists(vaultPath) || !File.Exists(Path.Combine(vaultPath, "vault.json")))
             throw new DirectoryNotFoundException("The encrypted vault is missing. Keep its entire directory.");
-        if (!File.Exists(executable)) throw new FileNotFoundException("Folderlock executable is missing.");
+        if (!File.Exists(executable)) throw new FileNotFoundException("Folden executable is missing.");
         string parent = Path.GetDirectoryName(vaultPath)!;
         for (var directory = new DirectoryInfo(parent); directory != null; directory = directory.Parent)
             if ((directory.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("Cannot create a shortcut through a linked folder.");
         string label = Path.GetFileName(vaultPath);
         if (label.EndsWith(".folderlock", StringComparison.OrdinalIgnoreCase)) label = label[..^11];
         string arguments = "--open \"" + vaultPath + "\"";
-        string[] destinations = { Path.Combine(parent, label + " — Folderlock.lnk"), Path.Combine(parent, label + " — Folderlock status.lnk") };
+        string[] destinations = { Path.Combine(parent, label + " — Folden.lnk"), Path.Combine(parent, label + " — Folden status.lnk") };
         string temporary = Path.Combine(parent, ".Folderlock-link-" + Guid.NewGuid().ToString("N") + ".lnk");
         string icon = statusIcon ?? Path.Combine(Path.GetDirectoryName(executable)!, "Folderlock.ico");
         if (!File.Exists(icon)) icon = executable;
-        string description = statusDescription ?? ShellShortcut.LegacyDescription;
+        string description = statusDescription ?? ShellShortcut.DisplayDescription;
         try
         {
             foreach (string destination in destinations)
@@ -39,6 +39,8 @@ internal static class VaultShortcut
                         {
                             if (statusIcon == null || existing.Icon == icon && existing.Description == description) return destination;
                             if (existing.Description == ShellShortcut.LegacyDescription
+                                || existing.Description == ShellShortcut.DisplayDescription
+                                || existing.Description.StartsWith(ExplorerIndicator.LegacyShortcutOwner, StringComparison.Ordinal)
                                 || existing.Description.StartsWith(ExplorerIndicator.ShortcutOwner, StringComparison.Ordinal))
                             {
                                 ShellShortcut.Write(temporary, executable, arguments, icon, description);

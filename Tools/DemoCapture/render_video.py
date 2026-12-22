@@ -56,22 +56,22 @@ SCENES = [
      "Use at least 16 characters. Confirm the password, then review and accept the encryption prompt.",
      "Keep it safe", "A forgotten password cannot be reset to recover encrypted files. The demo credential is disposable."),
     ("03-locked", 8, "Locked, after encryption and verification.",
-     "Folderlock verifies the encrypted snapshot before removing the accessible original folder.",
+     "Folden verifies the encrypted snapshot before removing the accessible original folder.",
      "What changed?", "The original folder is absent. Keep the complete sibling .folderlock directory: it contains your encrypted vault."),
     ("04-unlock", 6, "Enter your password to unlock.",
-     "Use the selected vault, or choose Open folderlock to select its .folderlock directory. Then choose Unlock.",
+     "Use the selected vault, or choose Open vault to select its .folderlock directory. Then choose Unlock.",
      "Password required", "The password field is masked. A padlock shortcut or Explorer command can open the compact workflow too."),
     ("05-open", 8, "Your files return to their original location.",
      "Choose Open files to browse and edit. The demo verified that the restored file hashes match the originals.",
      "While open", "Files are ordinary plaintext, readable by programs running as your Windows user. Close editors before locking."),
     ("06-relocked", 7, "Finished editing? Lock the folder again.",
-     "Lock folder saves and verifies your changes, then removes the accessible copy. The demo also verified the edited files.",
+     "Close editors, then choose Lock folder or press Ctrl+Shift+L. Folden verifies your changes before removing the accessible copy.",
      "Locked again", "No accessible original or working copy remained in this successful demo. Check the app's result after each lock."),
     ("07-removed", 8, "Optional: remove protection completely.",
      "Choose Remove protection and confirm. Files stay accessible after the app closes; the final encrypted backup is retained.",
      "Ordinary folder", "This ends the managed session. Future edits to the ordinary folder are not added to the retained backup."),
     ("08-finish", 7, "Try the Windows test preview.",
-     "Download the installer and tester guide from GitHub Releases. Use disposable files and keep an independent backup.",
+     "Download Folden and the beginner guide from GitHub Releases. Press F1 in the app for all keyboard shortcuts. Use disposable files and keep an independent backup.",
      "Preview build", "Windows 11 x64. Unsigned development preview. No independent security audit has been completed."),
 ]
 
@@ -84,14 +84,14 @@ def scene_image(index):
     # Small, geometric padlock brand mark.
     d.arc((51, 38, 68, 58), 180, 360, fill=BG, width=3)
     d.rounded_rectangle((49, 48, 71, 64), radius=3, outline=BG, width=2)
-    d.text((94, 34), "Folderlock", font=font(26, True), fill=INK)
+    d.text((94, 34), "Folden", font=font(26, True), fill=INK)
     d.text((1260, 40), "APP WALKTHROUGH", font=font(19, True), fill=BLUE)
     d.text((40, 88), title, font=font(42, True), fill=INK)
     text(d, (42, 145), caption, size=23, color=MUTED, width=1490, spacing=5)
 
     # Window chrome is editorial; everything inside it is rendered by the app.
     d.rounded_rectangle((36, 218, 1144, 1066), radius=15, fill="#0b0f17", outline=EDGE, width=2)
-    d.text((58, 227), "Folderlock", font=font(16), fill=MUTED)
+    d.text((58, 227), "Folden", font=font(16), fill=MUTED)
     d.text((1050, 224), "-    □    ×", font=font(16), fill=MUTED)
     source_name = "01-dashboard" if name == "02-password" else "07-removed" if name == "08-finish" else name
     screenshot = Image.open(CAPTURE / (source_name + ".png")).convert("RGB")
@@ -132,14 +132,14 @@ def scene_image(index):
 images = [scene_image(i) for i in range(len(SCENES))]
 for i, image in enumerate(images):
     image.save(OUTPUT / f"chapter-{i+1:02d}.png")
-images[2].resize((1280, 864), Image.Resampling.LANCZOS).save(OUTPUT / "folderlock-demo-poster.png", optimize=True)
+images[2].resize((1280, 864), Image.Resampling.LANCZOS).save(OUTPUT / "folden-demo-poster.png", optimize=True)
 
-video = OUTPUT / "Folderlock-Workflow-0.2.0-preview.2.mp4"
+video = OUTPUT / "Folden-Workflow-0.2.0-preview.5.mp4"
 encoder = subprocess.Popen([
     imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "warning", "-y",
     "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
     "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "21", "-pix_fmt", "yuv420p",
-    "-movflags", "+faststart", "-metadata", "title=Folderlock: lock, unlock and remove protection",
+    "-movflags", "+faststart", "-metadata", "title=Folden: lock, unlock and remove protection",
     "-metadata", "comment=Captioned real-control renders and verified disposable filesystem workflow; not a live recording.", str(video)
 ], stdin=subprocess.PIPE)
 total_frames = sum(scene[1] * FPS for scene in SCENES)
@@ -164,7 +164,7 @@ if decoded_frames != total_frames or abs(decoded_seconds - total_frames/FPS) > .
 
 # Compact, silent README preview; the complete MP4 is linked next to it.
 gif_frames = [im.resize((800, 540), Image.Resampling.LANCZOS).quantize(colors=96) for im in images]
-gif_frames[0].save(OUTPUT / "folderlock-workflow.gif", save_all=True, append_images=gif_frames[1:],
+gif_frames[0].save(OUTPUT / "folden-workflow.gif", save_all=True, append_images=gif_frames[1:],
                    duration=[s[1]*1000 for s in SCENES], loop=0, optimize=True, disposal=2)
 
 
@@ -176,7 +176,7 @@ elapsed, captions = 0, ["WEBVTT", ""]
 for scene in SCENES:
     captions += [f"{timestamp(elapsed)} --> {timestamp(elapsed+scene[1])}", scene[2], scene[3], ""]
     elapsed += scene[1]
-(OUTPUT / "folderlock-workflow.vtt").write_text("\n".join(captions), encoding="utf-8")
+(OUTPUT / "folden-workflow.vtt").write_text("\n".join(captions), encoding="utf-8")
 metadata = {
     "durationSeconds": elapsed, "width": W, "height": H, "fps": FPS, "audio": False,
     "method": DATA["method"], "verification": DATA["verification"],

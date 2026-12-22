@@ -1,4 +1,4 @@
-Folderlock - preview for testing
+Folden - preview for testing
 
 This is a development build, not independently security-audited production software.
 Use disposable files and keep an independent backup before testing folder protection.
@@ -10,7 +10,7 @@ This preview creates version-3 vaults. Older builds cannot open those new vaults
 Keep every file in each .folderlock directory. Removing the application does not
 remove your vaults, restored files or recovery data.
 
-Close Folderlock normally before updating or uninstalling. Complete its lock prompt
+Close Folden normally before updating or uninstalling. Complete its lock prompt
 when you have an open folder. Setup does not force-close the app.
 
 The installer is currently unsigned. Verify the SHA-256 checksum supplied alongside

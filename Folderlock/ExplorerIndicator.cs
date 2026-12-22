@@ -8,12 +8,13 @@ namespace Folderlock;
 internal static class ExplorerIndicator
 {
     internal const string Owner = "; Folderlock status indicator v1\r\n";
-    internal const string ShortcutOwner = "Folderlock folder status. ";
+    internal const string ShortcutOwner = "Folden folder status. ";
+    internal const string LegacyShortcutOwner = "Folderlock folder status. ";
 
     internal static string IconPath(string executable, FolderStatus state)
     {
         string icon = Path.Combine(Path.GetDirectoryName(LaunchRequest.NormalizePath(executable))!, FolderStatusDisplay.IconFile(state));
-        if (!File.Exists(icon)) throw new FileNotFoundException("Folder status icons are missing. Rebuild or reinstall this version of Folderlock.", icon);
+        if (!File.Exists(icon)) throw new FileNotFoundException("Folder status icons are missing. Rebuild or reinstall this version of Folden.", icon);
         return icon;
     }
 

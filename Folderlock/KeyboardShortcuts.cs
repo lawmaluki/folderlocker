@@ -69,7 +69,7 @@ internal sealed class KeyboardShortcutsDialog : Form
         }
         TextLine("Keyboard shortcuts", true);
         TextLine(compact ? "These shortcuts work in this Explorer window. Return to the dashboard for folder selection and import."
-            : "These shortcuts work while Folderlock is focused. Disabled actions stay unavailable.");
+            : "These shortcuts work while Folden is focused. Disabled actions stay unavailable.");
         var list = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Margin = new Padding(0, 0, 0, 12) };
         list.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 190));
         list.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 330));
@@ -84,7 +84,7 @@ internal sealed class KeyboardShortcutsDialog : Form
         {
             Row("Ctrl+Shift+O", "Lock existing folder / restart protection");
             Row("Ctrl+N", "Create vault");
-            Row("Ctrl+O", "Open folderlock");
+            Row("Ctrl+O", "Open vault");
             Row("Ctrl+I", "Import folder into an open separate vault");
         }
         Row("Ctrl+Shift+U", "Focus password; type it, then press Enter");

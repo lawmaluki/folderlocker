@@ -8,6 +8,7 @@ namespace Folderlock;
 internal static class ShellShortcut
 {
     internal const string LegacyDescription = "Open this vault in Folderlock. The icon does not indicate whether files are currently locked.";
+    internal const string DisplayDescription = "Open this vault in Folden. The icon does not indicate whether files are currently locked.";
     internal static (string Target, string Arguments, string Icon, string Description) Read(string path)
     {
         var link = (IShellLinkW)new ShellLink();

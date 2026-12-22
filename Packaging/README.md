@@ -1,15 +1,17 @@
 # Shareable Windows test installer
 
-The previously published `Folderlock-Setup-0.2.0-preview.2-win-x64.exe` includes a menu-enabling repair launcher
-and a Start menu shortcut. The first packaged preview was `0.2.0-preview.1`.
+The current test package is **Folden 0.2.0-preview.5**, formerly Folderlock.
+It includes keyboard shortcuts, the beginner PDF/Word guide, folder indicators
+and optional Windows Hello. The canonical host is `Folden.exe`; the bundled
+`Folderlock.exe` compatibility launcher opens the same assembly for old shortcuts.
 It targets Windows 11 build 22621 (22H2) or newer with x64 execution support.
 The app and .NET 10 desktop runtime are bundled: testers do not need the SDK or a
 separate runtime download. Native ARM64 packaging and ARM64/emulation acceptance
 testing have not been completed.
 
 If the Explorer command is missing, check **Show more options** on the selected
-folder itself. The setup task is separate from the desktop shortcut. Preview 2
-also installs **Start > Folderlock > Enable Folderlock in File Explorer**, which
+folder itself. The setup task is separate from the desktop shortcut. The installer
+also installs **Start > Folden > Enable Folden in File Explorer**, which
 registers the installed executable without replacing it or requiring the SDK. The
 repair remembers the enabled task for later updates and refuses an unrelated
 registration. From a source checkout, run `Enable-ExplorerIntegration.cmd` to
@@ -32,13 +34,13 @@ was verified as Authenticode-valid with publisher Pyrsys B.V.
 The build script publishes into a new staging directory for each build, disables
 trimming, checks that runtime assemblies are present, includes restored runtime
 license notices, records payload hashes and version information, and compiles the
-installer. Generated output is under `artifacts/installer/`, excluded from Git.
+installer. Generated output is under `artifacts/installer/dist/<version>/`, excluded from Git.
 The packaging script does not download or install a compiler automatically.
 
 ## Contents to share
 
-The `dist` directory contains the setup executable, `TESTER-GUIDE.txt`,
-`SHA256SUMS.txt`, and `BUILD-MANIFEST.json`. Lifecycle validation adds
+The version-specific `dist` directory contains the setup executable, `TESTER-GUIDE.txt`,
+`SHA256SUMS.txt`, `BUILD-MANIFEST.json`, the beginner guide and keyboard reference. Lifecycle validation adds
 `INSTALLER-VERIFICATION.txt`. The final ZIP groups these files for sharing.
 The executable alone is sufficient for installation; the guide is also installed
 with the app and linked from Start.
@@ -55,7 +57,7 @@ alone. It contains the current local Explorer, stream and removal features.
 
 ## Installation and preservation behavior
 
-- Installs for the current Windows user under `%LOCALAPPDATA%\Programs\Folderlock`.
+- Installs for the current Windows user under `%LOCALAPPDATA%\Programs\Folden` for a fresh install. Updates reuse the recognized older installation path.
   No administrator privileges are requested.
 - Adds a Start menu entry, optional desktop shortcut, and optional classic
   Explorer command under **Show more options**.
@@ -77,7 +79,7 @@ caches, or starting a managed session. It exits with the process result.
 
 ## Validate
 
-Close Folderlock normally. Run:
+Close Folden normally. Run:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File Packaging/Test-Installer.ps1
@@ -86,7 +88,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File Packaging/Test-Installer
 The script requires no existing packaged installation with this AppId. It uses a
 unique ignored test directory, temporarily switches the app-owned Explorer menu,
 and restores its original registration in `finally`. It refuses an unrecognized
-registration or an open Folderlock process. It checks install/update/uninstall,
+registration or an open Folden or Folderlock process. It checks install/update/uninstall,
 payload hashes, a quiet start without external runtime lookup, options, owner
 guards, running-app guards, and preservation of synthetic user/recovery fixtures.
 It does not open a real vault. Test logs remain under `artifacts/installer/smoke`.
