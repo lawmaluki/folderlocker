@@ -6,7 +6,7 @@ This guide helps you put files away, open them when you need them, and put them 
 
 Folden is the chosen brand name. The current test app, its buttons and its installer still say **Folderlock**. This guide uses the names you will see on the screen.
 
-This edition describes **0.2.0-preview.4** and the source checked at revision **6ab652e**, dated 21 December 2026. Earlier installers may have fewer buttons. The preview.4 installer is currently a local test package; do not assume an older GitHub download includes every feature described here.
+This edition describes the **0.2.0-preview.4** workflows and the keyboard shortcuts added in source revision **21c80d4**, updated 22 December 2026. The existing preview.4 installer does not include those later shortcuts. Use an updated build for section 15; do not assume an older GitHub download includes every feature described here.
 
 The app is a test preview. Keep a separate backup, meaning another copy stored outside the folder you are protecting. The app cannot reset a forgotten vault password. Windows Hello is optional and needs a compatible computer; real PIN, face and fingerprint testing is still outstanding for this new feature.
 
@@ -28,6 +28,7 @@ In the PDF or Word copy, use the links in the right-hand column to jump to a sec
 | Fix a problem without losing files | 11. If something goes wrong |
 | Update, move, back up or uninstall | 12. Look after your files and the app |
 | Practise and look up every control | 13. Practice checklist and 14. Button reference |
+| Use hotkeys, including on an HP keyboard | 15. Keyboard shortcuts |
 
 ## 1. The basic idea
 
@@ -81,6 +82,8 @@ While a folder is open, it contains ordinary readable files. Other programs runn
 3. On the additional tasks page, leave **Add Folderlock to File Explorer** selected if you want to use the right-click command. A desktop shortcut is a separate option.
 4. Open **Folderlock** from the Windows Start menu, or double-click its desktop app shortcut if you created one.
 
+For the keyboard shortcuts in section 15, you need the newer build that shows **Shortcuts (F1)**. If that button is missing, ask the person helping you test for the updated app. The older preview.4 installer does not gain new features automatically. In the source project, Start-Folderlock.cmd builds and opens the updated app; ask your helper to use it if you are unfamiliar with source builds.
+
 This preview is unsigned. If Windows or your organization blocks it, stop and show the exact message to the person helping you test. Do not turn off Windows protection to make it run.
 
 ### Prepare a safe first folder
@@ -118,6 +121,7 @@ flowchart TD
 | Password area | Enter the vault password here to unlock. The eye button shows or hides what you typed. Windows Hello controls appear here when applicable. |
 | Folder actions | Open files browses readable files. Import folder copies into a separate open vault. Lock folder or Lock vault finishes a working session. |
 | Remove protection | Ends protection and leaves ordinary files accessible, after confirmation and a final encrypted backup. |
+| Shortcuts (F1) | Opens a list of keyboard shortcuts for the current window. See section 15 to learn how to press them. |
 | Information or last action | Explains the current state, reports the result or keeps the full error message visible. Read this after every action. |
 
 You can have many locked vaults stored on disk. The app manages one open vault at a time. Lock the current one before opening or protecting another. There is no promise of unlimited size or unlimited folders: available storage, supported file types and the amount of work involved still matter.
@@ -293,6 +297,7 @@ If the command is missing, open the Windows Start menu, find **Folderlock**, the
 | **Set up Windows Hello / Forget Windows Hello** | Adds or removes the current convenience-unlock setup, as explained in section 7. |
 | **Remove protection** | Leaves files permanently accessible after confirmation and a final encrypted backup. See section 10 first. |
 | **Create shortcut** | Creates or refreshes the padlock shortcut beside the encrypted directory and retries its status decoration. |
+| **Shortcuts (F1)** | Shows the keyboard shortcuts for this smaller window. See section 15 for the full list and HP keyboard tips. |
 | **Back to dashboard** | Returns to the main window. An open session stays open. The small window’s X has the same important limitation. |
 
 ### Know which shortcut you have
@@ -406,6 +411,7 @@ Try each task with disposable files. After every action, check both the app’s 
 7. Remove protection. Confirm the ordinary files still open after closing Folderlock and that the final encrypted backup remains.
 8. Separately create a disposable vault, unlock it, import a spare folder and lock it. Confirm the original imported folder outside the vault still opens; this reinforces that importing is copying.
 9. Check that you can explain LOCKED, UNLOCKED, NOT CHECKED and CHECK FOLDER before moving on to more valuable material.
+10. In the updated app, open Shortcuts (F1). Practise Ctrl+Shift+U, your password and Enter to unlock; Ctrl+E to open files; and Ctrl+Shift+L after closing editors to lock again. Wait for LOCKED. Try this in the main window and in the smaller Explorer window.
 
 ### If you were given the prepared testing folders
 
@@ -439,10 +445,62 @@ This list includes buttons whose wording changes with the selected workflow. A d
 | **Remove protection** | Keep ordinary files accessible and end the managed session after a final verified encrypted backup. |
 | **Create shortcut** | Create or refresh a pointer to this vault and its Explorer status decoration. |
 | **Back to dashboard** | Return from the smaller window; an open session stays open. |
+| **Shortcuts (F1)** | Show the keyboard reference for the current window. On some HP keyboards, use Fn+F1 to send F1. |
 | **OK / Yes** | Confirm the specific action described by the dialog. Read it first. OK on an error only dismisses the message. |
 | **Cancel / No** | Decline a proposed action. In the main close prompt, Cancel keeps the app open. |
 | **Minimize / Maximize / X** | Change or close a window. The small window’s X returns to the app; the main window’s X asks to lock an open session. |
 
+## 15. Keyboard shortcuts
+
+A **keyboard shortcut**, also called a **hotkey**, lets you perform an action by pressing keys instead of clicking a button. It is different from the padlock shortcut icon in File Explorer, which is a pointer you double-click.
+
+Click **Shortcuts (F1)** in the main window or the smaller Explorer window to see the shortcuts available there. These keys work only while Folderlock is the window you are using. If you are typing in another program, switch back to Folderlock first. They do not control Folderlock from the background.
+
+### How to press a key combination
+
+For **Ctrl+Shift+L**, hold down **Ctrl** and **Shift**, press the letter **L** once, then release all three keys. The plus signs mean “press together”; do not type a plus sign. Ctrl is usually near the bottom corners of the keyboard. For **Ctrl+E**, hold Ctrl, press E once, then release both keys.
+
+### The complete hotkey list
+
+“Main” below means the large dashboard. “Both” means the main window and the smaller window opened from a folder’s padlock shortcut or right-click command.
+
+| Keys to press | Action and where it works |
+| --- | --- |
+| **Ctrl+Shift+O** | **Main:** Lock existing folder, or Restart protection when that button is available. Read the selection and confirmation as usual. |
+| **Ctrl+N** | **Main:** Create a new separate vault. |
+| **Ctrl+O** | **Main:** Open folderlock to select an existing encrypted .folderlock directory. Selecting it does not unlock it. |
+| **Ctrl+Shift+U** | **Both:** Put the typing cursor in the Password field. This does not reveal the password or unlock anything. |
+| **Enter** | After typing in the Password field, unlock when available. The smaller window also opens the restored files. |
+| **Ctrl+Shift+H** | **Both:** Unlock with Windows Hello after it has been set up for this vault on a compatible PC. Complete Windows’ own verification. |
+| **Ctrl+E** | **Both:** Open files that are already accessible. It does not unlock a locked vault by itself. |
+| **Ctrl+I** | **Main:** Import a folder into an open separate vault. This copies it; the original stays accessible. |
+| **Ctrl+Shift+L** | **Both:** Lock folder or Lock vault. In the smaller window, this runs Lock again and keeps its usual confirmation. |
+| **F1** | **Both:** Show the keyboard shortcut reference. |
+
+### A simple routine to practise
+
+1. Select your disposable test vault and switch to the Folderlock window.
+2. Press **Ctrl+Shift+U**. Type the vault password, release any held keys and press **Enter**. Wait for UNLOCKED.
+3. In the main window, press **Ctrl+E** to browse the readable files. The smaller Explorer window already opens them after a successful unlock.
+4. Make a small change, save it and close the editor. Switch back to Folderlock.
+5. Press **Ctrl+Shift+L**. In the smaller window, read and accept the Lock again confirmation. Wait for the app to report **LOCKED**.
+
+Close editors before using the lock shortcut, just as you would before clicking Lock folder. A key press starts an action; check the completed result to know it succeeded.
+
+### HP keyboards and Windows 11
+
+On some HP laptops, the top row of keys controls hardware functions by default. If pressing F1 does not open the reference, try **Fn+F1**. You can always click **Shortcuts (F1)** instead. The Ctrl combinations above do not require Fn, and you do not need to change BIOS settings to use them.
+
+**Win+L** locks the Windows screen. It does not lock an open Folderlock folder. Use **Ctrl+Shift+L** in Folderlock and check LOCKED before relying on its protection.
+
+### If a shortcut does nothing
+
+Check that you are using the updated app, that the correct Folderlock window is active, and that the matching button is available. A disabled action stays unavailable from the keyboard. Main-only actions do not run in the smaller window; choose Back to dashboard first.
+
+Finish or cancel any open dialog and wait for the current operation to complete. Hotkeys do not interrupt an operation or act through another dialog. They do not skip passwords, Windows Hello verification or existing confirmations.
+
+Use **Tab** and **Shift+Tab** to reach other controls, including Remove protection and Hello setup or removal. Copy, paste and ordinary text-editing shortcuts still work in the Password field. In the smaller window, **Escape** returns to the dashboard and leaves an open session open.
+
 ## About this guide
 
-The diagrams are simplified teaching aids, not screenshots. Labels match the current app; positions and available controls depend on window size, state and version. Based on application source and the project’s status, privacy, Hello, removal and tester guides at revision 6ab652e. Project: https://github.com/lawmaluki/folderlocker.
+The diagrams are simplified teaching aids, not screenshots. Labels match the current app; positions and available controls depend on window size, state and version. Based on application source and the project’s status, privacy, Hello, removal, keyboard and tester guides at revision 21c80d4. Project: https://github.com/lawmaluki/folderlocker.
