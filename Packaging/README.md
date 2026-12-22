@@ -110,3 +110,27 @@ This compiles a lifecycle fixture differing only in AppId and output filename. I
 does not replace the production uninstall record. Folderlock must still be closed;
 the original Explorer command is restored afterwards. This fixture is for testing
 only and must not be uploaded as the public installer.
+
+## Publish a verified test release
+
+Stage the production installer, shareable ZIP, beginner PDF/Word guide, keyboard
+reference, tester guide, build manifest, lifecycle verification, video/captions
+and checksums in `artifacts/installer/release/v<version>/`. The ZIP contains its
+own checksum list; the outer checksum list also covers the ZIP. Do not include
+the isolated lifecycle installer.
+
+The publisher requires Python 3.11 or newer and the existing Git credential
+helper, with no third-party Python packages. It streams uploads, reconciles a
+matching draft, and compares remote SHA-256 digests before publication. Credentials
+are kept only in process memory and are not written to release state or output.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File Packaging/Publish-Release.ps1 -Mode Stage -Version 0.2.0-preview.5
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File Packaging/Publish-Release.ps1 -Mode Publish -Version 0.2.0-preview.5
+```
+
+Supply `-PythonPath` to select a particular runtime. The publisher uses the exact
+source commit recorded by the clean build manifest, not a later documentation or
+publishing-tool commit. It refuses to replace an already-published release during
+staging, and verifies the published tag and all assets after publication. Draft
+state and final release metadata remain in the ignored installer artifacts.
