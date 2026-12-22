@@ -95,7 +95,7 @@ try {
     Set-Content -LiteralPath (Join-Path $fixture 'keep.txt') -Value 'Unrelated user data fixture; retain during uninstall.'
     $outsideFixture = Join-Path $smokeRoot 'RecoveryKeep'; New-Item -ItemType Directory -Path $outsideFixture -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $outsideFixture 'keep.txt') -Value 'Recovery fixture; retain during uninstall.'
-    (Get-Item -LiteralPath (Join-Path $menu 'command')).SetValue('', ('"' + (Join-Path $appDirectory 'Folderlock.exe') + '" --explorer "%1"'))
+    Set-Item -LiteralPath (Join-Path $menu 'command') -Value ('"' + (Join-Path $appDirectory 'Folderlock.exe') + '" --explorer "%1"')
     Set-ItemProperty -LiteralPath $menu -Name MUIVerb -Value 'Open / protect with Folderlock'
     Assert-Check ((Invoke-Setup 'update') -eq 0 -and (Test-Path -LiteralPath (Join-Path $fixture 'keep.txt'))) 'reinstall/update retains unrelated data in the application directory'
     Assert-Check ((Get-Item -LiteralPath (Join-Path $menu 'command')).GetValue('') -eq ('"' + (Join-Path $appDirectory 'Folden.exe') + '" --explorer "%1"')) 'update migrates an owned legacy Explorer command to Folden'
